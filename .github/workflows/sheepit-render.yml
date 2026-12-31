@@ -1,0 +1,30 @@
+name: Render SheepIt for 2 Hours
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render-frames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+
+    steps:
+      - name: Run SheepIt Client for 2 Hours
+        env:
+          SHEEPIT_LOGIN: ${{ secrets.SHEEPIT_LOGIN }}
+          SHEEPIT_KEY: ${{ secrets.SHEEPIT_KEY }}
+        run: |
+          mkdir -p sheepit-cache
+          chmod 777 sheepit-cache
+
+          # Run for 2 hours (7200s); send SIGINT so SheepIt finishes the active frame and uploads points
+          timeout --signal=SIGINT --kill-after=15m 7200s docker run --rm \
+            --name sheepit-worker \
+            -v "$PWD/sheepit-cache:/sheepit/cache" \
+            -e SHEEP_LOGIN="$SHEEPIT_LOGIN" \
+            -e SHEEP_PASSWORD="$SHEEPIT_KEY" \
+            -e SHEEP_COMPUTE_METHOD="CPU" \
+            -e SHEEP_CORES="4" \
+            -e SHEEP_MEMORY="12G" \
+            -e SHEEP_RENDERTIME="15" \
+            sheepitrenderfarm/client:text || true
