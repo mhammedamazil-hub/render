@@ -1,0 +1,5 @@
+# System-Python dependencies for scripts/footage_analysis.py (NOT needed inside Blender).
+opencv-python>=4.8
+numpy>=1.24
+# Pinned to a release that still ships the legacy mp.solutions API used by the script.
+mediapipe==0.10.14

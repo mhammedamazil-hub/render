@@ -1,0 +1,73 @@
+{
+  "source": "/home/user/render/two-earths/extracted/ef2ccc18-ceda-49f1-8046-b1ed31d76e2d.mp4",
+  "plate_path": "/home/user/render/two-earths/extracted/ef2ccc18-ceda-49f1-8046-b1ed31d76e2d.mp4",
+  "plate_is_sequence": false,
+  "upscaled_x2": false,
+  "width": 360,
+  "height": 640,
+  "fps": 29.91667,
+  "frame_count": 220,
+  "duration": 7.353760445682451,
+  "aspect": 0.5625,
+  "orientation": "portrait",
+  "rotation_metadata": 0,
+  "probe": {},
+  "camera": {
+    "classification": "handheld, small motion",
+    "mean_shift_px_per_frame": 0.40543581983073174,
+    "total_drift_px": 42.036426851711035,
+    "cumulative_zoom": 0.9283720922583393
+  },
+  "lighting": {
+    "mean_linear_luminance": 0.12409134900995664,
+    "white_balance_rgb": [
+      0.9160795935562679,
+      1.0,
+      0.8961508188928876
+    ],
+    "key_dir_screen": [
+      -0.26736654364381357,
+      -0.012396242581598592
+    ]
+  },
+  "noise_sigma": 0.005814117647058823,
+  "sharpness_laplacian_var": 55.87180137634277,
+  "cg_soften_px": 1.4603204965591432,
+  "hands": {
+    "detected_fraction": {
+      "A": 0.0,
+      "B": 0.022727272727272728
+    },
+    "mediapipe": true
+  },
+  "body": {
+    "nose": [
+      0.6516,
+      0.3753
+    ],
+    "l_shoulder": [
+      0.7757,
+      0.4063
+    ],
+    "r_shoulder": [
+      0.5428,
+      0.4061
+    ],
+    "l_wrist": [
+      0.8178,
+      0.2909
+    ],
+    "r_wrist": [
+      0.4232,
+      0.3072
+    ],
+    "l_hip": [
+      0.7223,
+      0.6353
+    ],
+    "r_hip": [
+      0.5994,
+      0.63
+    ]
+  }
+}

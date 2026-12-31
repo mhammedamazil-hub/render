@@ -1,0 +1,6 @@
+.venv-bpy/
+.venv-analyze/
+stubs/
+sheepit-upload/
+*.blend1
+__pycache__/

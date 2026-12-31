@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TWO EARTHS — Previs and Pipeline Hub</title>
+<meta name="description" content="Real-time previs, layout tool and Blender 5.2 build scripts for the TWO EARTHS VFX sequence.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<style>
+  :root{
+    --bg:#0a0908; --panel:#12100e; --panel2:#181512; --line:#2b2722; --line2:#3a342d;
+    --text:#ece5d8; --muted:#968e80; --dim:#6b645a;
+    --amber:#ff9a3d; --amber-ink:#1b0f03; --blue:#8ab8ff; --ok:#86d193; --bad:#ff7466;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --sans:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.55;overflow-x:hidden}
+  a{color:var(--blue)}
+  button,input,select{font:inherit;color:inherit}
+  .wrap{max-width:1380px;margin:0 auto;padding:0 20px}
+  .mono{font-family:var(--mono)}
+  .label{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+  /* header */
+  header{border-bottom:1px solid var(--line)}
+  .head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding:22px 0 18px}
+  h1{margin:0;font-size:clamp(30px,5.2vw,58px);line-height:.95;font-weight:800;font-stretch:125%;letter-spacing:-.01em}
+  h1 span{color:var(--amber)}
+  .head p{margin:6px 0 0;color:var(--muted);max-width:60ch}
+  .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:999px;padding:7px 12px;font-family:var(--mono);font-size:12px;color:var(--text);max-width:100%}
+  .pill i{width:8px;height:8px;border-radius:50%;background:var(--amber);display:block;flex:none}
+  .notice{border-left:2px solid var(--amber);background:var(--panel);padding:12px 16px;margin:18px 0 0;color:var(--text);max-width:100ch}
+  .notice b{font-weight:600}
+
+  /* deck */
+  .deck{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:22px 0 8px}
+  @media (min-width:1080px){.deck{grid-template-columns:minmax(0,1fr) 340px}}
+  .stage-shell{background:#000;border:1px solid var(--line);display:flex;justify-content:center}
+  .stage{--ar:1.7778;position:relative;aspect-ratio:var(--ar);width:min(100%,calc(72vh * var(--ar)));overflow:hidden;background:#000;outline:none}
+  .stage:focus-visible{box-shadow:inset 0 0 0 2px var(--amber)}
+  .stage.placing{touch-action:none;cursor:grab}
+  .xf{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform,filter}
+  .xf>*{position:absolute;inset:0;width:100%;height:100%}
+  #plate{object-fit:cover;background:#000}
+  .plate-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:8%;
+    background:radial-gradient(120% 90% at 50% 35%,#2a2620 0%,#15130f 60%,#0c0b09 100%)}
+  .plate-ph strong{font-size:clamp(16px,2.4vw,24px);font-weight:600;font-stretch:112%}
+  .plate-ph span{color:var(--muted);font-size:14px;max-width:40ch}
+  .stage:not(.live) #plate,.stage:not(.live) .plate-ph{visibility:hidden}
+  .stage.has-video .plate-ph{display:none}
+  #gl{display:block}
+  .veil{position:absolute;inset:0;background:rgb(214,227,242);opacity:0;pointer-events:none}
+  .tag{position:absolute;left:10px;top:10px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+    background:rgba(10,9,8,.72);border:1px solid var(--line2);padding:4px 8px;color:var(--text);pointer-events:none}
+  .fail{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted);background:#0c0b09}
+  .fail[hidden]{display:none}
+  .slate{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-top:0;background:var(--panel)}
+  @media (min-width:700px){.slate{grid-template-columns:1.3fr .7fr .9fr 1.5fr}}
+  .slate div{padding:9px 12px;border-right:1px solid var(--line);min-width:0}
+  .slate div:last-child{border-right:0}
+  @media (max-width:699px){.slate div:nth-child(2n){border-right:0}.slate div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+  .slate b{display:block;font-family:var(--mono);font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .transport{display:flex;align-items:center;gap:12px;margin-top:12px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border:1px solid var(--line2);
+    background:var(--panel2);border-radius:4px;cursor:pointer;font-weight:500;white-space:nowrap;transition:background .15s,border-color .15s}
+  .btn:hover{border-color:var(--muted)}
+  .btn:focus-visible,.row:focus-visible,.file:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+  .btn.primary{background:var(--amber);border-color:var(--amber);color:var(--amber-ink);font-weight:700}
+  .btn.primary:hover{background:#ffad5e}
+  .btn[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+  .btn.small{min-height:36px;padding:0 12px;font-size:14px}
+  #play{width:92px;flex:none}
+  .track{position:relative;flex:1;height:46px;min-width:0}
+  .segs{position:absolute;left:0;right:0;top:19px;height:8px;display:flex;gap:2px}
+  .segs i{display:block;height:100%;background:var(--line2)}
+  .segs i:nth-child(3){background:#38506f}
+  .segs i:nth-child(4){background:#6b4420}
+  .ticks{position:absolute;left:0;right:0;top:0;height:16px;pointer-events:none}
+  .ticks span{position:absolute;transform:translateX(-50%);font-family:var(--mono);font-size:9.5px;color:var(--muted);line-height:1}
+  .ticks span::after{content:"";position:absolute;left:50%;top:11px;width:1px;height:6px;background:var(--muted)}
+  #scrub{position:absolute;left:0;right:0;top:8px;width:100%;height:30px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
+  #scrub::-webkit-slider-runnable-track{background:transparent;height:30px}
+  #scrub::-moz-range-track{background:transparent;height:30px}
+  #scrub::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:30px;background:var(--amber);border-radius:2px;box-shadow:0 0 0 3px rgba(255,154,61,.22)}
+  #scrub::-moz-range-thumb{width:4px;height:30px;background:var(--amber);border:0;border-radius:2px;box-shadow:0 0 0 3px rgba(255,154,61,.22)}
+
+  .tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+  .tools .sp{flex:1}
+  .placebox{margin-top:12px;border:1px solid var(--line);background:var(--panel);padding:14px;display:none}
+  .placebox.on{display:block}
+  .placebox p{margin:0 0 12px;color:var(--muted);font-size:14px;max-width:80ch}
+  .sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 20px;margin-bottom:12px}
+  .sliders label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+  .sliders input{accent-color:var(--amber);width:100%}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{font-family:var(--mono);font-size:12px;border:1px solid var(--line2);border-radius:999px;padding:5px 6px 5px 10px;display:inline-flex;gap:6px;align-items:center;background:var(--panel2)}
+  .chip button{border:0;background:none;color:var(--muted);cursor:pointer;width:24px;height:24px;border-radius:50%}
+  .chip button:hover{color:var(--bad)}
+  .readout{margin-top:12px;border:1px solid var(--line);background:var(--panel);display:none}
+  .readout.on{display:block}
+  .readout h3{margin:0;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+  .kv div{padding:10px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .kv b{display:block;font-family:var(--mono);font-weight:500}
+  .readout small{display:block;padding:10px 14px;color:var(--muted)}
+  .limits{color:var(--muted);font-size:13.5px;margin:12px 0 0;max-width:95ch}
+
+  /* side */
+  .card{border:1px solid var(--line);background:var(--panel)}
+  .card+.card{margin-top:20px}
+  .card h3,.sec h3{margin:0;font-size:12px}
+  .card>header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 14px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;min-height:48px}
+  .row:last-child{border-bottom:0}
+  .row:hover{background:var(--panel2)}
+  .row.on{background:#1d1812;box-shadow:inset 2px 0 0 var(--amber)}
+  .row .n{font-family:var(--mono);font-size:12px;color:var(--amber)}
+  .row .t{min-width:0}
+  .row .t b{display:block;font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
+  .row .t span{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+  .row .f{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .qc{display:grid;grid-template-columns:minmax(0,1fr) 48px;border-bottom:1px solid var(--line)}
+  .qc:last-child{border-bottom:0}
+  .qc .row{border-bottom:0}
+  .qc label{display:flex;align-items:center;justify-content:center;border-left:1px solid var(--line);cursor:pointer}
+  .qc input{width:20px;height:20px;accent-color:var(--ok)}
+  .cardnote{padding:10px 14px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+
+  /* sections */
+  .sec{padding:44px 0 0}
+  .sec h2{margin:0 0 6px;font-size:clamp(22px,3vw,32px);font-weight:700;font-stretch:118%;letter-spacing:-.005em}
+  .sec>p{margin:0 0 18px;color:var(--muted);max-width:78ch}
+  .tablewrap{overflow-x:auto;border:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;min-width:620px;background:var(--panel)}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  th{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:400}
+  td:first-child{font-weight:600;width:30%}
+  .st{font-family:var(--mono);font-size:12px;white-space:nowrap}
+  .st.y{color:var(--ok)} .st.n{color:var(--bad)} .st.p{color:var(--amber)}
+  .steps{display:grid;gap:10px;counter-reset:s;margin:0;padding:0;list-style:none}
+  .steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;border:1px solid var(--line);background:var(--panel);padding:12px 14px}
+  .steps li::before{content:counter(s,decimal-leading-zero);font-family:var(--mono);color:var(--amber);font-size:13px;padding-top:2px}
+  .steps p{margin:0 0 8px}
+  .cmd{display:flex;gap:8px;align-items:stretch}
+  .cmd code{flex:1;min-width:0;display:block;font-family:var(--mono);font-size:13px;background:#0c0b09;border:1px solid var(--line);padding:9px 11px;overflow-x:auto;white-space:nowrap;border-radius:3px}
+  .files{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+  @media (min-width:960px){.files{grid-template-columns:330px minmax(0,1fr)}}
+  .filelist{border:1px solid var(--line);background:var(--panel);align-self:start}
+  .file{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 14px;cursor:pointer;min-height:44px}
+  .file:last-child{border-bottom:0}
+  .file:hover{background:var(--panel2)}
+  .file.on{box-shadow:inset 2px 0 0 var(--amber);background:#1d1812}
+  .file b{display:block;font-family:var(--mono);font-weight:500;font-size:13px;overflow-wrap:anywhere}
+  .file span{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+  .viewer{border:1px solid var(--line);background:#0c0b09;min-width:0;display:flex;flex-direction:column}
+  .viewer>header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .viewer pre{margin:0;padding:14px;overflow:auto;max-height:70vh;font-family:var(--mono);font-size:12.5px;line-height:1.55;color:#d9d2c5;tab-size:4}
+  .zipbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+  .zipbar span{color:var(--muted);font-size:14px}
+  footer{margin-top:56px;border-top:1px solid var(--line);padding:20px 0 40px;color:var(--muted);font-size:13.5px}
+  @media (pointer:coarse){.btn{min-height:46px}.btn.small{min-height:44px}.chip button{width:36px;height:36px}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>TWO <span>EARTHS</span></h1>
+        <p>Previs, layout tool and Blender 5.2 build scripts for the four-scene sequence.</p>
+      </div>
+      <div class="pill"><i></i>Scripts written · not yet run in Blender</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="notice"><b>What this is.</b> I had no Blender, no terminal and no access to your footage, so nothing was rendered and there is no <span class="mono">.blend</span> yet. Below: a browser sketch of the shot design on the real timeline, a tool to place the miniature Earths on your own clip, and the complete build scripts for you to run.</p>
+
+  <section class="deck" aria-label="Previs viewer">
+    <div>
+      <div class="stage-shell">
+        <div class="stage" id="stage" tabindex="0" aria-label="Previs viewport. Space toggles playback.">
+          <div class="xf" id="xf">
+            <div class="plate-ph" id="platePh">
+              <strong>Your footage plays here</strong>
+              <span>Load 1000010751.mp4 to see the composite layout. The file is read locally and never uploaded.</span>
+            </div>
+            <video id="plate" playsinline muted preload="auto"></video>
+            <canvas id="gl"></canvas>
+          </div>
+          <div class="veil" id="veil"></div>
+          <div class="tag">Previs · browser sketch · not a Blender render</div>
+          <div class="fail" id="glFail" hidden></div>
+        </div>
+      </div>
+      <div class="slate">
+        <div><span class="label">Scene</span><b id="slScene">—</b></div>
+        <div><span class="label">Frame</span><b id="slFrame">—</b></div>
+        <div><span class="label">Timecode</span><b id="slTc">—</b></div>
+        <div><span class="label">Shot data</span><b id="slInfo">—</b></div>
+      </div>
+
+      <div class="transport">
+        <button class="btn primary" id="play" type="button">Play</button>
+        <div class="track">
+          <div class="ticks" id="ticks"></div>
+          <div class="segs" id="segs"><i></i><i></i><i></i><i></i></div>
+          <input type="range" id="scrub" min="1" max="100" value="1" step="1" aria-label="Timeline frame">
+        </div>
+      </div>
+
+      <div class="tools">
+        <button class="btn" id="btnLoad" type="button">Load footage</button>
+        <input type="file" id="fileIn" accept="video/*" hidden>
+        <button class="btn" id="btnPlace" type="button" aria-pressed="false">Place Earths</button>
+        <span class="sp"></span>
+        <span class="label" id="fpsNote">24 fps · default 8 s plate</span>
+      </div>
+
+      <div class="placebox" id="placeBox">
+        <p>Scrub inside scene 3, drag each Earth onto your hand and set its size. Add a key wherever your hands move, then export. Save the file as <span class="mono">python/assets/generated_assets/manual_layout.json</span> and <span class="mono">tracking.py</span> will use it instead of automatic tracking.</p>
+        <div class="sliders">
+          <label>Earth A size <input type="range" id="sizeA" min="0.02" max="0.3" step="0.002" value="0.085"></label>
+          <label>Earth B size <input type="range" id="sizeB" min="0.02" max="0.3" step="0.002" value="0.085"></label>
+        </div>
+        <div class="tools" style="margin-top:0">
+          <button class="btn small" id="btnKey" type="button">Add key at this frame</button>
+          <button class="btn small" id="btnClear" type="button">Clear keys</button>
+          <button class="btn small primary" id="btnExport" type="button">Export manual_layout.json</button>
+        </div>
+        <div class="chips" id="keyChips"></div>
+      </div>
+
+      <div class="readout" id="readout">
+        <h3 class="label">Footage readout · measured in your browser</h3>
+        <div class="kv" id="kv"></div>
+        <small>Rough browser measurements for orientation only. <span class="mono">footage_analysis.py</span> produces the values the build actually uses.</small>
+      </div>
+
+      <p class="limits">Not shown in this sketch: finger occlusion, the volumetric atmosphere, motion blur, depth of field, shadows on your body and plate-matched grain. Those exist only in the Blender scene and comp.</p>
+    </div>
+
+    <aside>
+      <div class="card">
+        <header><h3 class="label">Shots</h3><span class="label" id="durNote"></span></header>
+        <div id="shots"></div>
+      </div>
+      <div class="card">
+        <header><h3 class="label">QC frames</h3><span class="label" id="qcCount">0 / 11 inspected</span></header>
+        <div id="qcList"></div>
+        <div class="cardnote">None of these have been rendered. Tick a box only after you have opened the Blender still and it holds up.</div>
+      </div>
+    </aside>
+  </section>
+
+  <section class="sec" id="status">
+    <h2>Where things stand</h2>
+    <p>What you asked for against what exists right now.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Asked for</th><th>State</th><th>Detail</th></tr></thead>
+        <tbody>
+          <tr><td>Python pipeline</td><td><span class="st p">written · untested</span></td><td><span class="mono">main.py</span> plus 14 modules in the required layout, targeting the Blender 5.0–5.2 API from the official release notes. Never executed; expect a few first-run fixes.</td></tr>
+          <tr><td>two_earths_cinematic.blend</td><td><span class="st n">not included</span></td><td>A .blend can only be written by Blender. <span class="mono">main.py</span> builds and saves it on your machine.</td></tr>
+          <tr><td>Test frames, inspected and iterated</td><td><span class="st n">not done</span></td><td>No frame was rendered or looked at. <span class="mono">--qc</span> renders the eleven stills; the README lists what to check and which setting to change.</td></tr>
+          <tr><td>Footage analysis</td><td><span class="st n">not done</span></td><td>I could not open <span class="mono">/mnt/data/1000010751.mp4</span>. <span class="mono">footage_analysis.py</span> measures resolution, frame rate, camera motion, lighting, noise, hands and body.</td></tr>
+          <tr><td>Repository inspection</td><td><span class="st p">listing only</span></td><td>Read the public file list: two <span class="mono">.mp4</span> files, three <span class="mono">.glb</span> models, four zips, two untyped files in <span class="mono">assets/</span>, no <span class="mono">python/</span> folder. File contents were not opened.</td></tr>
+          <tr><td>Hand tracking, roto, finger holdout</td><td><span class="st p">implemented · unverified</span></td><td>MediaPipe landmarks and segmentation, depth from palm size, a manual roto mask wired into the comp. Finger order is a heuristic and will need fixes on some frames.</td></tr>
+          <tr><td>Skills and tool discovery</td><td><span class="st n">none available</span></td><td>No skills, Blender, FFmpeg, OpenCV or AI enhancement tools were reachable here, so none were used.</td></tr>
+          <tr><td>Shot design and timing</td><td><span class="st y">on this page</span></td><td>The viewer above runs the same choreography and frame numbers as <span class="mono">config.py</span>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" id="run">
+    <h2>Run it</h2>
+    <p>Copy the <span class="mono">python/</span> folder from this project into your clone of the repository, then work through these in order.</p>
+    <ol class="steps" id="cmds"></ol>
+  </section>
+
+  <section class="sec" id="files">
+    <h2>Pipeline files</h2>
+    <p>Every script that builds the project. Open one to read it, or take the whole folder.</p>
+    <div class="zipbar">
+      <button class="btn primary" id="btnZip" type="button">Download python.zip</button>
+      <span id="zipMsg">21 files, same folder structure as the brief.</span>
+    </div>
+    <div class="files">
+      <div class="filelist" id="fileList"></div>
+      <div class="viewer">
+        <header>
+          <span class="mono" id="viewerTitle">python/main.py</span>
+          <span style="display:flex;gap:8px">
+            <button class="btn small" id="btnCopyCode" type="button">Copy</button>
+            <button class="btn small" id="btnDlFile" type="button">Download file</button>
+          </span>
+        </header>
+        <pre id="code">Select a file.</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Previs textures: three.js example planet maps (NASA imagery). Blender texture set: Solar System Scope, CC BY 4.0, based on NASA Blue Marble — credit it wherever the video is published.
+  </div>
+</footer>
+
+<script type="module">
+/* ============================================================ shared maths (mirrors scripts/config.py) */
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+const remap = (x, a, b) => b === a ? (x >= b ? 1 : 0) : clamp((x - a) / (b - a));
+const pad = n => String(n).padStart(2, '0');
+
+const C = {
+  R: 6.371, SC1: 8, SC2: 2, SC3: 8, ZO: 2, AP: 3, COL: 7,
+  sep: { a: 64, b: 30, c: 27, d: 24, e: 21 }, sepFinal: 2 * 6.371 * 0.58,
+  camA: [-10, -150, 22], camB: [4, -78, 8], camReveal: [-6, -60, 10], camContact: [2, -46, 6], camEnd: [10, -58, 14],
+  diveDir: [0.30, -0.92, 0.25], diveAlt: 0.06, veilIn: 9, veilOut: 12,
+  pushScale: 1.45, holdScale: 1.16, pushFrames: 20, sunTo: [0.62, -0.55, 0.42], shakeDeg: 0.9
+};
+
+function buildTimeline(fps, plateFrames) {
+  const s = sec => Math.max(1, Math.round(sec * fps));
+  if (!plateFrames) plateFrames = s(C.SC3);
+  plateFrames = Math.min(plateFrames, s(30));
+  const t = { fps, k: fps / 24, s, plateFrames };
+  t.sc1_start = 1; t.sc1_end = s(C.SC1);
+  t.sc2_start = t.sc1_end + 1; t.sc2_end = t.sc1_end + s(C.SC2);
+  t.sc3_start = t.sc2_end + 1; t.sc3_end = t.sc2_end + plateFrames;
+  t.sc4_start = t.sc3_end + 1; t.zo_end = t.sc3_end + s(C.ZO);
+  t.contact = t.zo_end + s(C.AP); t.end = t.contact + s(C.COL);
+  return t;
+}
+function qcFrames(t) {
+  const L = (a, b, x) => Math.round(a + (b - a) * x);
+  return [
+    [1, 'First Earth approaching', L(t.sc1_start, t.sc1_end, 0.15)],
+    [2, 'Both Earths close', t.sc1_end - 2],
+    [3, 'Zoom into the Earth', L(t.sc2_start, t.sc2_end, 0.6)],
+    [4, 'Transition into footage', t.sc3_start + Math.floor(4 * t.k)],
+    [5, 'Holding the first Earth', L(t.sc3_start, t.sc3_end, 0.25)],
+    [6, 'Holding both Earths', L(t.sc3_start, t.sc3_end, 0.55)],
+    [7, 'Hand and planet detail', L(t.sc3_start, t.sc3_end, 0.7)],
+    [8, 'Zoom-out transition', L(t.sc4_start, t.zo_end, 0.45)],
+    [9, 'Earths approaching again', t.contact - t.s(1.0)],
+    [10, 'Final collision', t.contact + t.s(1.5)],
+    [11, 'Collision aftermath', t.contact + t.s(4.5)]
+  ].map(([id, name, frame]) => ({ id, name, frame: clamp(frame, 1, t.end) }));
+}
+
+/* ============================================================ state */
+const defaultPose = () => [{ x: 0.32, y: 0.42, r: 0.085 }, { x: 0.68, y: 0.42, r: 0.085 }];
+const clonePose = p => p.map(e => ({ x: e.x, y: e.y, r: e.r }));
+const S = { fps: 24, tl: buildTimeline(24, null), frame: 1, playing: false, aspect: 16 / 9, hasVideo: false,
+            place: false, keys: [], work: defaultPose(), drag: null, wantT: 0, keyDir: [-0.4, 0.55], stageW: 960, src: null };
+let previs = null;
+
+const stage = $('#stage'), xf = $('#xf'), video = $('#plate'), veilEl = $('#veil'), scrub = $('#scrub');
+
+function sep(f) {
+  const t = S.tl, c = C.sep, contact = 2 * C.R;
+  if (f <= t.sc1_end) return lerp(c.a, c.b, remap(f, t.sc1_start, t.sc1_end));
+  if (f <= t.sc2_end) return lerp(c.b, c.c, remap(f, t.sc1_end, t.sc2_end));
+  if (f <= t.sc3_end) return lerp(c.c, c.d, remap(f, t.sc2_end, t.sc3_end));
+  if (f <= t.zo_end) return lerp(c.d, c.e, remap(f, t.sc3_end, t.zo_end));
+  if (f <= t.contact) return lerp(c.e, contact, remap(f, t.zo_end, t.contact));
+  const u = remap(f, t.contact, t.end);
+  return lerp(contact, C.sepFinal, 1 - Math.pow(1 - u, 2.2));
+}
+const contactRadius = f => { const h = sep(f) / 2; return Math.sqrt(Math.max(C.R * C.R - h * h, 0)); };
+const inLive = (f = S.frame) => f >= S.tl.sc3_start && f <= S.tl.sc3_end;
+const plateT = (f = S.frame) => (f - S.tl.sc3_start) / S.fps;
+
+function veilAt(f) {
+  const t = S.tl, vi = Math.max(1, Math.round(C.veilIn * t.k)), vo = Math.max(1, Math.round(C.veilOut * t.k));
+  if (f <= t.sc2_end) return remap(f, t.sc2_end - vi, t.sc2_end);
+  if (f <= t.sc3_start + vo) return 1 - remap(f, t.sc3_start, t.sc3_start + vo);
+  if (f <= t.sc3_end) return remap(f, t.sc3_end - vi, t.sc3_end);
+  return 1 - remap(f, t.sc4_start, t.sc4_start + vo);
+}
+function plateScale(f) {
+  const t = S.tl, push = Math.max(1, Math.round(C.pushFrames * t.k));
+  if (f <= t.sc3_start + push) return lerp(C.pushScale, C.holdScale, smooth(remap(f, t.sc3_start, t.sc3_start + push)));
+  const u = remap(f, t.sc3_start + push, t.sc3_end);
+  return lerp(C.holdScale, 1.0, u * u);
+}
+function plateBlur(f) {
+  const t = S.tl, vi = Math.max(1, Math.round(C.veilIn * t.k)), vo = Math.max(1, Math.round(C.veilOut * t.k));
+  const a = 1 - remap(f, t.sc3_start, t.sc3_start + vo), b = remap(f, t.sc3_end - vi, t.sc3_end);
+  return Math.max(a * 0.03, b * 0.024) * S.stageW;
+}
+function layoutAt(t) {
+  const k = S.keys;
+  if (!k.length) return S.work;
+  if (t <= k[0].t) return clonePose(k[0].earths);
+  if (t >= k[k.length - 1].t) return clonePose(k[k.length - 1].earths);
+  for (let i = 0; i < k.length - 1; i++) {
+    const a = k[i], b = k[i + 1];
+    if (t >= a.t && t <= b.t) {
+      const u = (t - a.t) / Math.max(b.t - a.t, 1e-6);
+      return a.earths.map((e, j) => ({ x: lerp(e.x, b.earths[j].x, u), y: lerp(e.y, b.earths[j].y, u), r: lerp(e.r, b.earths[j].r, u) }));
+    }
+  }
+  return S.work;
+}
+
+/* ============================================================ UI */
+const SHOTS = [
+  ['SC01', 'Approach', 'Wide on 50 mm. The gap closes from 64,000 to 30,000 km with a slow push-in.', t => t.sc1_start],
+  ['SC02', 'Dive', 'Log-altitude dive into Earth A, ending 60 km up, just above the cloud tops.', t => t.sc2_start],
+  ['SC03', 'Live action', 'Your plate with two tracked miniature Earths, finger holdout and a gradual zoom-out.', t => t.sc3_start + Math.round(14 * t.k)],
+  ['SC04', 'Collision', 'Mirrored pull-back, re-approach, contact, melt front, ejecta and debris.', t => t.sc4_start]
+];
+function sceneOf(f) {
+  const t = S.tl;
+  if (f <= t.sc1_end) return [0, 'SC01 · Approach'];
+  if (f <= t.sc2_end) return [1, 'SC02 · Dive'];
+  if (f <= t.sc3_end) return [2, 'SC03 · Live action'];
+  if (f <= t.zo_end) return [3, 'SC04 · Pull-back'];
+  if (f < t.contact) return [3, 'SC04 · Re-approach'];
+  return [3, 'SC04 · Collision'];
+}
+function loadChecks() { try { return JSON.parse(localStorage.getItem('te_qc') || '{}'); } catch (e) { return {}; } }
+function saveChecks(o) { try { localStorage.setItem('te_qc', JSON.stringify(o)); } catch (e) { /* storage unavailable */ } }
+
+function buildUI() {
+  const t = S.tl;
+  scrub.max = t.end;
+  const lens = [t.sc1_end, t.sc2_end - t.sc1_end, t.sc3_end - t.sc2_end, t.end - t.sc3_end];
+  [...$('#segs').children].forEach((el, i) => { el.style.flex = `${lens[i]} 1 0`; });
+  const qc = qcFrames(t);
+  $('#ticks').innerHTML = qc.map(q => `<span style="left:${((q.frame - 1) / Math.max(t.end - 1, 1) * 100).toFixed(2)}%">${q.id}</span>`).join('');
+  $('#shots').innerHTML = SHOTS.map((s, i) => {
+    const a = [t.sc1_start, t.sc2_start, t.sc3_start, t.sc4_start][i], b = [t.sc1_end, t.sc2_end, t.sc3_end, t.end][i];
+    return `<button class="row" type="button" data-shot="${i}"><span class="n">${s[0]}</span><span class="t"><b>${s[1]}</b><span>${s[2]}</span></span><span class="f">${a}–${b}</span></button>`;
+  }).join('');
+  const checks = loadChecks();
+  $('#qcList').innerHTML = qc.map(q => `<div class="qc"><button class="row" type="button" data-qc="${q.frame}"><span class="n">${pad(q.id)}</span><span class="t"><b>${q.name}</b></span><span class="f">f${q.frame}</span></button><label title="Mark as inspected"><input type="checkbox" data-check="${q.id}" ${checks[q.id] ? 'checked' : ''} aria-label="QC ${q.id} inspected"></label></div>`).join('');
+  $('#durNote').textContent = `${t.end} frames · ${(t.end / S.fps).toFixed(1)} s`;
+  updateQcCount();
+}
+function updateQcCount() {
+  const n = document.querySelectorAll('#qcList input:checked').length;
+  $('#qcCount').textContent = `${n} / 11 inspected`;
+}
+function updateSlate() {
+  const t = S.tl, f = S.frame, [idx, label] = sceneOf(f);
+  $('#slScene').textContent = label;
+  $('#slFrame').textContent = `${f} / ${t.end}`;
+  const fr = Math.round(S.fps), tot = f - 1, sec = Math.floor(tot / fr);
+  $('#slTc').textContent = `${pad(Math.floor(sec / 60))}:${pad(sec % 60)}:${pad(tot % fr)}`;
+  let info;
+  if (inLive(f)) info = `plate ${plateT(f).toFixed(2)} s · zoom ×${plateScale(f).toFixed(2)}`;
+  else {
+    const d = sep(f) * 1000, gap = Math.max(d - 2 * C.R * 1000, 0);
+    info = f >= t.contact ? `overlap ${Math.round(2 * C.R * 1000 - d).toLocaleString('en-US')} km` : `gap ${Math.round(gap).toLocaleString('en-US')} km · 50 mm`;
+  }
+  $('#slInfo').textContent = info;
+  scrub.value = f;
+  document.querySelectorAll('#shots .row').forEach((el, i) => el.classList.toggle('on', i === idx));
+}
+function applyDom() {
+  const f = S.frame, live = inLive(f);
+  stage.classList.toggle('live', live);
+  veilEl.style.opacity = veilAt(f).toFixed(3);
+  if (live) {
+    xf.style.transform = `scale(${plateScale(f).toFixed(4)})`;
+    const b = plateBlur(f);
+    xf.style.filter = b > 0.4 ? `blur(${b.toFixed(1)}px)` : 'none';
+  } else { xf.style.transform = 'none'; xf.style.filter = 'none'; }
+  syncVideo(live ? plateT(f) : null);
+}
+function syncVideo(t) {
+  if (!S.hasVideo) return;
+  if (t === null) { if (!video.paused) video.pause(); return; }
+  t = clamp(t, 0, Math.max((video.duration || 0) - 0.02, 0));
+  S.wantT = t;
+  if (S.playing) {
+    if (video.paused) { video.currentTime = t; video.play().catch(() => {}); }
+    else if (Math.abs(video.currentTime - t) > 0.3) video.currentTime = t;
+  } else {
+    if (!video.paused) video.pause();
+    if (!video.seeking && Math.abs(video.currentTime - t) > 0.02) video.currentTime = t;
+  }
+}
+video.addEventListener('seeked', () => {
+  if (S.loading) return;                       // the loader is sampling frames; leave its seeks alone
+  if (!S.playing && inLive() && Math.abs(video.currentTime - S.wantT) > 0.02) video.currentTime = S.wantT;
+});
+function setFrame(f) {
+  S.frame = Math.round(clamp(f, 1, S.tl.end));
+  if (inLive() && S.keys.length && !S.drag) { S.work = layoutAt(plateT()); syncSizeSliders(); }
+  applyDom(); updateSlate();
+  if (previs) previs.render();
+}
+function setPlaying(p) {
+  S.playing = p;
+  $('#play').textContent = p ? 'Pause' : 'Play';
+  applyDom();
+}
+$('#play').addEventListener('click', () => { if (!S.playing && S.frame >= S.tl.end) setFrame(1); setPlaying(!S.playing); });
+scrub.addEventListener('input', () => { if (S.playing) setPlaying(false); setFrame(+scrub.value); });
+stage.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); $('#play').click(); } });
+$('#shots').addEventListener('click', e => {
+  const b = e.target.closest('[data-shot]'); if (!b) return;
+  setPlaying(false); setFrame(SHOTS[+b.dataset.shot][3](S.tl));
+});
+$('#qcList').addEventListener('click', e => {
+  const b = e.target.closest('[data-qc]'); if (!b) return;
+  setPlaying(false); setFrame(+b.dataset.qc);
+  stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+$('#qcList').addEventListener('change', e => {
+  const c = e.target.closest('[data-check]'); if (!c) return;
+  const o = loadChecks(); o[c.dataset.check] = c.checked; saveChecks(o); updateQcCount();
+});
+
+let last = performance.now(), acc = 0;
+function tick(now) {
+  const dt = Math.min((now - last) / 1000, 0.1); last = now;
+  if (S.playing) {
+    acc += dt * S.fps;
+    if (acc >= 1) {
+      const adv = Math.floor(acc); acc -= adv;
+      let f = S.frame + adv;
+      if (f > S.tl.end) { f = S.tl.end; setFrame(f); setPlaying(false); }
+      else setFrame(f);
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ============================================================ layout tool */
+function syncSizeSliders() { $('#sizeA').value = S.work[0].r; $('#sizeB').value = S.work[1].r; }
+function renderChips() {
+  $('#keyChips').innerHTML = S.keys.length
+    ? S.keys.map((k, i) => `<span class="chip"><a href="#" data-goto="${i}" style="color:inherit;text-decoration:none">${k.t.toFixed(2)} s</a><button type="button" data-del="${i}" aria-label="Delete key at ${k.t.toFixed(2)} seconds">×</button></span>`).join('')
+    : '<span class="label">No keys yet. Without keys the current placement is exported as a single static key.</span>';
+}
+$('#btnPlace').addEventListener('click', () => {
+  S.place = !S.place;
+  $('#btnPlace').setAttribute('aria-pressed', String(S.place));
+  $('#placeBox').classList.toggle('on', S.place);
+  stage.classList.toggle('placing', S.place);
+  if (S.place) { setPlaying(false); if (!inLive()) setFrame(SHOTS[2][3](S.tl)); renderChips(); syncSizeSliders(); }
+  if (previs) previs.render();
+});
+[['#sizeA', 0], ['#sizeB', 1]].forEach(([sel, i]) => $(sel).addEventListener('input', e => {
+  S.work[i].r = +e.target.value; if (previs) previs.render();
+}));
+function pointerNorm(e) {
+  const r = $('#gl').getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+}
+stage.addEventListener('pointerdown', e => {
+  if (!S.place || !inLive()) return;
+  const p = pointerNorm(e);
+  let best = -1, bd = 1e9;
+  S.work.forEach((m, i) => {
+    const d = Math.hypot((p.x - m.x) * S.aspect, p.y - m.y);
+    if (d < Math.max(m.r * 1.5, 0.06) && d < bd) { bd = d; best = i; }
+  });
+  if (best < 0) return;
+  e.preventDefault();
+  S.drag = { i: best, ox: p.x - S.work[best].x, oy: p.y - S.work[best].y };
+  try { stage.setPointerCapture(e.pointerId); } catch (err) { /* older browsers */ }
+});
+stage.addEventListener('pointermove', e => {
+  if (!S.drag) return;
+  const p = pointerNorm(e), m = S.work[S.drag.i];
+  m.x = clamp(p.x - S.drag.ox); m.y = clamp(p.y - S.drag.oy);
+  if (previs) previs.render();
+});
+['pointerup', 'pointercancel'].forEach(ev => stage.addEventListener(ev, () => { S.drag = null; }));
+$('#btnKey').addEventListener('click', () => {
+  if (!inLive()) return;
+  const t = +plateT().toFixed(3), i = S.keys.findIndex(k => Math.abs(k.t - t) < 0.02);
+  const key = { t, earths: clonePose(S.work) };
+  if (i >= 0) S.keys[i] = key; else S.keys.push(key);
+  S.keys.sort((a, b) => a.t - b.t);
+  renderChips();
+});
+$('#btnClear').addEventListener('click', () => { S.keys = []; renderChips(); });
+$('#keyChips').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]'), go = e.target.closest('[data-goto]');
+  if (del) { S.keys.splice(+del.dataset.del, 1); renderChips(); }
+  else if (go) { e.preventDefault(); setFrame(S.tl.sc3_start + Math.round(S.keys[+go.dataset.goto].t * S.fps)); }
+});
+function download(name, blob) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$('#btnExport').addEventListener('click', () => {
+  const keys = S.keys.length ? S.keys : [{ t: 0, earths: clonePose(S.work) }];
+  const data = { version: 1, note: 'x,y normalised (0-1, y down). r = Earth radius as a fraction of frame height.',
+                 aspect: +S.aspect.toFixed(5), fps: S.fps, source: S.src, keys };
+  download('manual_layout.json', new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+});
+
+/* ============================================================ footage (local only) */
+const once = (el, ev, ms = 4000) => new Promise((res, rej) => {
+  const to = setTimeout(() => { el.removeEventListener(ev, ok); rej(new Error('timeout')); }, ms);
+  const ok = () => { clearTimeout(to); res(); };
+  el.addEventListener(ev, ok, { once: true });
+});
+function estimateFps(v) {
+  return new Promise(res => {
+    if (!('requestVideoFrameCallback' in HTMLVideoElement.prototype)) return res(null);
+    const times = []; let done = false;
+    const finish = () => {
+      if (done) return; done = true; v.pause();
+      if (times.length < 5) return res(null);
+      const d = []; for (let i = 1; i < times.length; i++) d.push(times[i] - times[i - 1]);
+      d.sort((a, b) => a - b);
+      const med = d[Math.floor(d.length / 2)];
+      res(med > 0 ? 1 / med : null);
+    };
+    const cb = (now, meta) => { times.push(meta.mediaTime); if (times.length >= 16) finish(); else v.requestVideoFrameCallback(cb); };
+    v.requestVideoFrameCallback(cb);
+    v.play().catch(finish);
+    setTimeout(finish, 2500);
+  });
+}
+function snapFps(f) {
+  if (!f) return null;
+  let best = null, bd = Infinity;
+  for (const c of [23.976, 24, 25, 29.97, 30, 50, 59.94, 60]) { const d = Math.abs(f - c); if (d < bd) { bd = d; best = c; } }
+  return bd / best < 0.015 ? best : Math.round(f * 100) / 100;
+}
+async function frameStats(v) {
+  try {
+    v.currentTime = Math.min(v.duration / 2, Math.max(v.duration - 0.1, 0));
+    await once(v, 'seeked', 2500);
+    const w = 64, h = Math.max(8, Math.round(64 / S.aspect));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(v, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data;
+    let r = 0, gg = 0, b = 0, L = 0, R = 0, T = 0, B = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, lr = Math.pow(d[i] / 255, 2.2), lg = Math.pow(d[i + 1] / 255, 2.2), lb = Math.pow(d[i + 2] / 255, 2.2);
+      const lum = 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+      r += lr; gg += lg; b += lb;
+      if (x < w / 2) L += lum; else R += lum;
+      if (y < h / 2) T += lum; else B += lum;
+    }
+    const n = w * h, eps = 1e-6;
+    return { lum: (L + R) / n, wb: [r / (gg + eps), 1, b / (gg + eps)],
+             dir: [clamp((R - L) / (R + L + eps) * 2.5, -1, 1), clamp((T - B) / (T + B + eps) * 2.5, -1, 1)] };
+  } catch (e) { return null; }
+}
+async function loadFootage(file) {
+  if (!file) return;
+  setPlaying(false);
+  const note = $('#fpsNote');
+  note.textContent = 'Reading footage…';
+  video.src = URL.createObjectURL(file);
+  try { await once(video, 'loadedmetadata', 8000); }
+  catch (e) { note.textContent = 'This browser cannot decode that file. The Blender pipeline is unaffected.'; return; }
+  if (!video.videoWidth) { note.textContent = 'No video track found in that file.'; return; }
+  S.hasVideo = true;
+  S.aspect = video.videoWidth / video.videoHeight;
+  stage.style.setProperty('--ar', S.aspect.toFixed(5));
+  stage.classList.add('has-video');
+  const measured = snapFps(await estimateFps(video));
+  S.fps = measured || 24;
+  const stats = await frameStats(video);
+  if (stats) S.keyDir = stats.dir;
+  S.src = { name: file.name, width: video.videoWidth, height: video.videoHeight, duration: +video.duration.toFixed(3) };
+  S.tl = buildTimeline(S.fps, Math.round(video.duration * S.fps));
+  S.keys = []; renderChips();
+  const cells = [
+    ['Resolution', `${video.videoWidth} × ${video.videoHeight}`],
+    ['Orientation', S.aspect < 1 ? 'Portrait' : 'Landscape'],
+    ['Duration', `${video.duration.toFixed(2)} s`],
+    ['Frame rate', measured ? `${measured} fps` : 'Not measurable here'],
+    ['Plate frames', `${S.tl.plateFrames}${video.duration > 30 ? ' (capped at 30 s)' : ''}`],
+    ['Mean luminance', stats ? stats.lum.toFixed(3) : '—'],
+    ['White balance R / B', stats ? `${stats.wb[0].toFixed(2)} / ${stats.wb[2].toFixed(2)}` : '—'],
+    ['Brighter side', stats ? `${stats.dir[0] > 0.08 ? 'right' : stats.dir[0] < -0.08 ? 'left' : 'even'}, ${stats.dir[1] > 0.08 ? 'top' : stats.dir[1] < -0.08 ? 'bottom' : 'even'}` : '—']
+  ];
+  $('#kv').innerHTML = cells.map(([k, v]) => `<div><span class="label">${k}</span><b>${v}</b></div>`).join('');
+  $('#readout').classList.add('on');
+  note.textContent = `${S.fps} fps${measured ? '' : ' (assumed)'} · ${(S.tl.plateFrames / S.fps).toFixed(1)} s plate`;
+  buildUI();
+  if (previs) { previs.resize(); previs.setKeyDir(S.keyDir); }
+  setFrame(SHOTS[2][3](S.tl));
+}
+$('#btnLoad').addEventListener('click', () => $('#fileIn').click());
+$('#fileIn').addEventListener('change', async e => {
+  S.loading = true;
+  try { await loadFootage(e.target.files[0]); } finally { S.loading = false; }
+});
+stage.addEventListener('dragover', e => e.preventDefault());
+stage.addEventListener('drop', async e => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (!f || !f.type.startsWith('video/')) return;
+  S.loading = true;
+  try { await loadFootage(f); } finally { S.loading = false; }
+});
+
+/* ============================================================ commands + files */
+const CMDS = [
+  ['Clone your repository. Then copy this project\'s python/ folder into Things/ and open a terminal in Things/python.', 'git clone https://github.com/mhammedamazil-hub/Things.git'],
+  ['Install the analysis dependencies (system Python) and fetch the 8k Earth maps.', 'pip install -r requirements.txt && python3 scripts/download_textures.py'],
+  ['Analyse your footage. Read analysis_report.md and look at the mattes it writes.', 'python3 scripts/footage_analysis.py --footage /mnt/data/1000010751.mp4'],
+  ['Build the scene, save the .blend and render all eleven QC stills at preview quality.', 'blender -b -P main.py -- --quality preview --qc'],
+  ['Iterate: change config.py, rebuild, re-render only the frames you are fixing.', 'blender -b two_earths_cinematic.blend -P scripts/qc_render.py -- --ids 5,6,7 --res 50 --samples 64'],
+  ['When the stills hold up, build at final quality and bake the debris. Then render the animation yourself.', 'blender -b -P main.py -- --quality final --bake']
+];
+$('#cmds').innerHTML = CMDS.map(([p, c], i) => `<li><div><p>${p}</p><div class="cmd"><code>${c.replace(/&/g, '&amp;')}</code><button class="btn small" type="button" data-copy="${i}">Copy</button></div></div></li>`).join('');
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (err) { /* nothing else to try */ }
+    ta.remove();
+  }
+  const old = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = old; }, 1400);
+}
+$('#cmds').addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) copyText(CMDS[+b.dataset.copy][1], b); });
+
+const FILES = [
+  ['python/main.py', 'Entry point: build, save, optional QC stills'],
+  ['python/README.md', 'Status, install, commands, look-dev checklist'],
+  ['python/requirements.txt', 'System-Python dependencies for the analysis'],
+  ['python/scripts/config.py', 'Every tunable: paths, scale, timeline, QC frames'],
+  ['python/scripts/utils.py', 'Blender 5.x-safe helpers and build-stage reporting'],
+  ['python/scripts/footage_analysis.py', 'System Python: probe, mattes, hand tracks, grain'],
+  ['python/scripts/download_textures.py', 'Fetch the Earth texture set'],
+  ['python/scripts/earth_generation.py', 'Earth rigs (giants, miniatures) and star dome'],
+  ['python/scripts/materials.py', 'Surface, clouds, Rayleigh/Mie volume, collision shaders'],
+  ['python/scripts/lighting.py', 'Sun, impact flash, plate-matched rig'],
+  ['python/scripts/camera_animation.py', 'Space camera path, plate camera, shake, markers'],
+  ['python/scripts/tracking.py', 'Hand tracks to 3D anchors, Movie Clip markers'],
+  ['python/scripts/rotoscoping.py', 'Plate, matte sequences, roto mask, shadow catchers'],
+  ['python/scripts/particles.py', 'Debris and ember systems, dust motes'],
+  ['python/scripts/simulations.py', 'Choreography, melt front, impact FX, force fields'],
+  ['python/scripts/compositing.py', 'Comp graph, holdout, transitions, grain'],
+  ['python/scripts/qc_render.py', 'Single-frame QC renders'],
+  ['python/scripts/__init__.py', 'Package marker'],
+  ['python/assets/textures/README.md', 'Where the texture maps go'],
+  ['python/assets/generated_assets/README.md', 'What the analysis writes'],
+  ['python/renders/README.md', 'Where QC stills land']
+];
+const cache = new Map();
+let currentFile = null;
+async function getFile(path) {
+  if (cache.has(path)) return cache.get(path);
+  const r = await fetch(path, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const txt = await r.text();
+  if (/^\s*<!doctype html/i.test(txt) && !path.endsWith('.html')) throw new Error('not served as a file');
+  cache.set(path, txt);
+  return txt;
+}
+$('#fileList').innerHTML = FILES.map(([p, d], i) => `<button class="file" type="button" data-file="${i}"><b>${p.replace('python/', '')}</b><span>${d}</span></button>`).join('');
+async function openFile(i) {
+  const path = FILES[i][0];
+  currentFile = path;
+  document.querySelectorAll('.file').forEach((el, j) => el.classList.toggle('on', j === i));
+  $('#viewerTitle').textContent = path;
+  $('#code').textContent = 'Loading…';
+  try { const txt = await getFile(path); if (currentFile === path) $('#code').textContent = txt || '(empty file)'; }
+  catch (e) { if (currentFile === path) $('#code').textContent = `Could not load ${path} from this host (${e.message}).\n\nThe file exists in the project at that path — open it from the project's file list instead.`; }
+}
+$('#fileList').addEventListener('click', e => { const b = e.target.closest('[data-file]'); if (b) openFile(+b.dataset.file); });
+$('#btnCopyCode').addEventListener('click', e => { if (currentFile && cache.has(currentFile)) copyText(cache.get(currentFile), e.currentTarget); });
+$('#btnDlFile').addEventListener('click', () => {
+  if (currentFile && cache.has(currentFile)) download(currentFile.split('/').pop(), new Blob([cache.get(currentFile)], { type: 'text/plain' }));
+});
+
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files) {           // store-only ZIP writer
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true);
+    lh.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(lh.buffer), name, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(14, 0x21, true); ch.setUint32(16, crc, true); ch.setUint32(20, size, true); ch.setUint32(24, size, true);
+    ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + size;
+  }
+  const cdSize = central.reduce((a, b) => a + b.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+$('#btnZip').addEventListener('click', async () => {
+  const msg = $('#zipMsg'), enc = new TextEncoder();
+  msg.textContent = 'Collecting files…';
+  try {
+    const files = [];
+    for (const [path] of FILES) files.push({ name: path, data: enc.encode(await getFile(path)) });
+    download('python.zip', makeZip(files));
+    msg.textContent = `${files.length} files zipped. Unzip into your Things/ folder.`;
+  } catch (e) {
+    msg.textContent = 'This host does not serve the script files directly, so the zip could not be built. Copy the python/ folder from the project files instead.';
+  }
+});
+
+/* ============================================================ previs (three.js) */
+function glFail(text) { const el = $('#glFail'); el.textContent = text + ' The scripts and tools below are unaffected.'; el.hidden = false; }
+
+async function initPrevis() {
+  let THREE;
+  try { THREE = await import('three'); } catch (e) { glFail('The 3D library could not be loaded, so the previs is unavailable.'); return null; }
+  const canvas = $('#gl');
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); }
+  catch (e) { glFail('WebGL is not available in this browser, so the previs is unavailable.'); return null; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const B3 = a => V3(a[0], a[2], -a[1]);                      // Blender (Z up) -> three (Y up)
+  const unit = a => { const n = Math.hypot(...a) || 1; return a.map(c => c / n); };
+  const SUN = B3(unit(C.sunTo));
+  const LONG_FOV = 2 * Math.atan(18 / 50);                    // 50 mm on a 36 mm gate, long side
+
+  /* ---- textures: procedural stand-ins first, real maps swap in when they load */
+  function noise2(w, h, seed, oct) {
+    const rnd = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453; return s - Math.floor(s); };
+    const out = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let v = 0, amp = 0.5, fr = 4;
+      for (let o = 0; o < oct; o++) {
+        const fx = x / w * fr, fy = y / h * fr * 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+        const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), wrap = q => ((q % fr) + fr) % fr;
+        const a = rnd(wrap(x0), y0), b = rnd(wrap(x0 + 1), y0), c = rnd(wrap(x0), y0 + 1), d = rnd(wrap(x0 + 1), y0 + 1);
+        v += amp * (a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy);
+        amp *= 0.5; fr *= 2;
+      }
+      out[y * w + x] = v;
+    }
+    return out;
+  }
+  function canvasTex(fn, srgb) {
+    const w = 256, h = 128, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'), img = g.createImageData(w, h);
+    fn(img.data, w, h); g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  const land = noise2(256, 128, 1, 5), cl = noise2(256, 128, 9, 5);
+  const TEX = {
+    day: { value: canvasTex((d, w, h) => { for (let i = 0; i < w * h; i++) { const L = land[i] > 0.5; d[i * 4] = L ? 70 + land[i] * 60 : 12; d[i * 4 + 1] = L ? 95 : 38; d[i * 4 + 2] = L ? 45 : 82; d[i * 4 + 3] = 255; } }, true) },
+    spec: { value: canvasTex((d, w, h) => { for (let i = 0; i < w * h; i++) { const v = land[i] > 0.5 ? 0 : 255; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; } }, false) },
+    night: { value: canvasTex((d, w, h) => { for (let i = 0; i < w * h; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 0; d[i * 4 + 3] = 255; } }, true) },
+    cloud: { value: canvasTex((d, w, h) => { for (let i = 0; i < w * h; i++) { const v = clamp((cl[i] - 0.48) * 5) * 255; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; } }, false) }
+  };
+  const BASES = ['https://raw.githubusercontent.com/mrdoob/three.js/r160/examples/textures/planets/', 'https://threejs.org/examples/textures/planets/'];
+  function loadMap(key, file, srgb) {
+    const attempt = i => {
+      if (i >= BASES.length) return;
+      const img = new Image(); img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const t = new THREE.Texture(img); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
+        if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+        t.needsUpdate = true; TEX[key].value = t; render();
+      };
+      img.onerror = () => attempt(i + 1);
+      img.src = BASES[i] + file;
+    };
+    attempt(0);
+  }
+  loadMap('day', 'earth_atmos_2048.jpg', true); loadMap('spec', 'earth_specular_2048.jpg', false);
+  loadMap('night', 'earth_lights_2048.png', true); loadMap('cloud', 'earth_clouds_1024.png', false);
+
+  /* ---- shaders */
+  const VS = `varying vec2 vUv; varying vec3 vN; varying vec3 vP;
+    void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 wp = modelMatrix * vec4(position,1.0); vP = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`;
+  const NOISE = `float hash(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+    float vnoise(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f*f*(3.0-2.0*f);
+      return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x), mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x), f.y),
+                 mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x), mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x), f.y), f.z); }`;
+  const EARTH_FS = `uniform sampler2D dayMap, nightMap, specMap, cloudMap;
+    uniform vec3 sunDir, center; uniform float clipSign, impactSign, heat, cloudShift, nightStrength, uTime, uOrtho, flashI;
+    varying vec2 vUv; varying vec3 vN; varying vec3 vP;
+    ${NOISE}
+    void main(){
+      if (clipSign != 0.0 && vP.x * clipSign > 0.0) discard;
+      vec3 N = normalize(vN);
+      vec3 V = uOrtho > 0.5 ? vec3(0.0,0.0,1.0) : normalize(cameraPosition - vP);
+      float ndl = dot(N, sunDir), lit = max(ndl, 0.0), day = smoothstep(-0.1, 0.25, ndl);
+      vec3 albedo = texture2D(dayMap, vUv).rgb;
+      float ocean = texture2D(specMap, vUv).r;
+      vec4 ct = texture2D(cloudMap, vec2(vUv.x + cloudShift, vUv.y));
+      float cloud = clamp(ct.r * ct.a, 0.0, 1.0);
+      vec3 col = albedo * (0.015 + lit) * 1.2;
+      col = mix(col, vec3(1.0) * (0.02 + lit * 1.05), cloud * 0.92);
+      vec3 H = normalize(V + sunDir);
+      col += pow(max(dot(N, H), 0.0), 70.0) * ocean * (1.0 - cloud) * 0.7 * vec3(1.0, 0.95, 0.85) * day;
+      col += texture2D(nightMap, vUv).rgb * (1.0 - day) * nightStrength * (1.0 - cloud * 0.7);
+      float term = smoothstep(-0.05, 0.12, ndl) * (1.0 - smoothstep(0.12, 0.45, ndl));
+      col *= mix(vec3(1.0), vec3(1.18, 0.84, 0.66), term * 0.55);
+      float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+      col += vec3(0.22, 0.48, 1.0) * fres * 0.6 * smoothstep(-0.2, 0.3, ndl);
+      col += albedo * vec3(1.0, 0.55, 0.25) * flashI * max(dot(N, normalize(-vP)), 0.0);
+      if (impactSign != 0.0) {
+        vec3 rel = normalize(vP - center);
+        float c = rel.x * impactSign + (vnoise(rel * 3.0) - 0.5) * 0.4;
+        float m = smoothstep(heat - 0.14, heat, c);
+        float crust = 0.25 + 0.75 * vnoise(rel * 11.0 + uTime * 0.15);
+        vec3 lava = mix(vec3(1.0, 0.22, 0.02), vec3(1.0, 0.86, 0.5), m * m) * crust * 2.4;
+        col = mix(col, lava, m);
+      }
+      col = 1.0 - exp(-col * 1.25);
+      gl_FragColor = vec4(col, 1.0);
+      #include <colorspace_fragment>
+    }`;
+  const ATMO_FS = `uniform vec3 sunDir; uniform float clipSign, uOrtho, strength; varying vec3 vN; varying vec3 vP;
+    void main(){
+      if (clipSign != 0.0 && vP.x * clipSign > 0.0) discard;
+      vec3 N = normalize(vN);
+      vec3 V = uOrtho > 0.5 ? vec3(0.0,0.0,1.0) : normalize(cameraPosition - vP);
+      float f = -dot(N, V);
+      float a = smoothstep(0.0, 0.32, f); a *= a;
+      float lit = smoothstep(-0.35, 0.35, dot(N, sunDir));
+      vec3 col = mix(vec3(1.0, 0.45, 0.2), vec3(0.3, 0.56, 1.0), smoothstep(0.0, 0.5, lit));
+      gl_FragColor = vec4(col, clamp(a * lit * strength, 0.0, 1.0));
+      #include <colorspace_fragment>
+    }`;
+  const RIM_FS = `uniform float strength; varying vec3 vN; varying vec3 vP;
+    void main(){
+      vec3 V = normalize(cameraPosition - vP);
+      float r = pow(1.0 - abs(dot(normalize(vN), V)), 4.0);
+      gl_FragColor = vec4(vec3(1.0, 0.76, 0.5), clamp(r * strength, 0.0, 1.0));
+      #include <colorspace_fragment>
+    }`;
+
+  const geo = new THREE.SphereGeometry(1, 96, 64);
+  function makeEarth(o) {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { dayMap: TEX.day, nightMap: TEX.night, specMap: TEX.spec, cloudMap: TEX.cloud,
+        sunDir: { value: o.sun.clone() }, center: { value: V3(0, 0, 0) }, clipSign: { value: o.clip || 0 },
+        impactSign: { value: o.impact || 0 }, heat: { value: 2 }, cloudShift: { value: 0 },
+        nightStrength: { value: o.night }, uTime: { value: 0 }, uOrtho: { value: o.ortho ? 1 : 0 }, flashI: { value: 0 } },
+      vertexShader: VS, fragmentShader: EARTH_FS });
+    const atmoMat = new THREE.ShaderMaterial({
+      uniforms: { sunDir: { value: o.sun.clone() }, clipSign: { value: o.clip || 0 }, uOrtho: { value: o.ortho ? 1 : 0 }, strength: { value: o.ortho ? 0.75 : 1.0 } },
+      vertexShader: VS, fragmentShader: ATMO_FS, side: THREE.BackSide, transparent: true, depthWrite: false,
+      blending: o.ortho ? THREE.NormalBlending : THREE.AdditiveBlending });
+    const g = new THREE.Group(), tilt = new THREE.Group(), spin = new THREE.Group();
+    tilt.rotation.z = THREE.MathUtils.degToRad(23.44);
+    spin.add(new THREE.Mesh(geo, mat)); tilt.add(spin); g.add(tilt);
+    const atmo = new THREE.Mesh(geo, atmoMat); atmo.scale.setScalar(1.045); g.add(atmo);
+    return { g, spin, mat, atmoMat };
+  }
+
+  /* ---- space set */
+  const space = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(30, 16 / 9, 0.01, 30000);
+  const A = makeEarth({ sun: SUN, clip: 1, impact: 1, night: 0.9 }), B = makeEarth({ sun: SUN, clip: -1, impact: -1, night: 0.9 });
+  A.g.scale.setScalar(C.R); B.g.scale.setScalar(C.R);
+  space.add(A.g, B.g);
+  {
+    const n = 2600, pos = new Float32Array(n * 3), colr = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u), b = 0.35 + Math.pow(Math.random(), 3) * 0.65;
+      pos.set([s * Math.cos(a) * 9000, u * 9000, s * Math.sin(a) * 9000], i * 3);
+      colr.set([b, b * (0.9 + Math.random() * 0.1), b * (0.85 + Math.random() * 0.15)], i * 3);
+    }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('color', new THREE.BufferAttribute(colr, 3));
+    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, depthWrite: false }));
+    stars.frustumCulled = false; space.add(stars);
+  }
+  const core = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.66, 0.3) }));
+  space.add(core);
+  const glowCanvas = document.createElement('canvas'); glowCanvas.width = glowCanvas.height = 128;
+  { const g = glowCanvas.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
+  const glowTex = new THREE.CanvasTexture(glowCanvas);
+  const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc98f, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true }));
+  space.add(flash);
+  const shockMat = new THREE.ShaderMaterial({ uniforms: { strength: { value: 0 } }, vertexShader: VS, fragmentShader: RIM_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const shock = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), shockMat);
+  space.add(shock);
+  const EJ = 5200, eDir = new Float32Array(EJ * 3), eSpeed = new Float32Array(EJ), eDelay = new Float32Array(EJ), eSize = new Float32Array(EJ);
+  for (let i = 0; i < EJ; i++) {
+    const a = Math.random() * Math.PI * 2, x = (Math.random() + Math.random() + Math.random() - 1.5) * 0.5, n = Math.hypot(x, 1);
+    eDir.set([x / n, Math.cos(a) / n, Math.sin(a) / n], i * 3);
+    eSpeed[i] = 0.6 + Math.pow(Math.random(), 2) * 5.5; eDelay[i] = Math.random() * 2.4; eSize[i] = 0.03 + Math.pow(Math.random(), 3) * 0.16;
+  }
+  const eGeo = new THREE.BufferGeometry();
+  eGeo.setAttribute('position', new THREE.BufferAttribute(eDir, 3)); eGeo.setAttribute('aSpeed', new THREE.BufferAttribute(eSpeed, 1));
+  eGeo.setAttribute('aDelay', new THREE.BufferAttribute(eDelay, 1)); eGeo.setAttribute('aSize', new THREE.BufferAttribute(eSize, 1));
+  const ejMat = new THREE.ShaderMaterial({
+    uniforms: { uAge: { value: 0 }, uRc: { value: 0 }, uPx: { value: 800 } },
+    vertexShader: `attribute float aSpeed, aDelay, aSize; uniform float uAge, uRc, uPx; varying float vHeat;
+      void main(){ float t = max(uAge - aDelay, 0.0); float dist = aSpeed * (1.0 - exp(-t * 0.55)) / 0.55;
+        vec3 radial = normalize(vec3(0.0, position.y, position.z)); vec3 p = radial * uRc + position * dist;
+        vHeat = exp(-t * 0.5); vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+        gl_PointSize = t <= 0.0 ? 0.0 : max(aSize * uPx / -mv.z, 1.0); }`,
+    fragmentShader: `varying float vHeat;
+      void main(){
+        float d = length(gl_PointCoord - 0.5);
+        if (d > 0.5) discard;
+        float a = smoothstep(0.5, 0.0, d);
+        vec3 c = mix(vec3(0.5, 0.12, 0.03), vec3(1.0, 0.86, 0.56), vHeat);
+        gl_FragColor = vec4(c * a * (0.25 + vHeat), 1.0);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const ejecta = new THREE.Points(eGeo, ejMat); ejecta.frustumCulled = false; space.add(ejecta);
+
+  /* ---- live set (orthographic, drawn over the plate) */
+  const live = new THREE.Scene();
+  const ortho = new THREE.OrthographicCamera(-1.78, 1.78, 1, -1, 0.1, 20); ortho.position.z = 5;
+  const keySun = V3(-0.4, 0.55, 0.75).normalize();
+  const shadowCanvas = document.createElement('canvas'); shadowCanvas.width = shadowCanvas.height = 128;
+  { const g = shadowCanvas.getContext('2d'), gr = g.createRadialGradient(64, 64, 8, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(0.6, 'rgba(0,0,0,.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
+  const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+  const minis = [0, 1].map(i => {
+    const m = makeEarth({ sun: keySun, night: 0, ortho: true });
+    m.shadow = new THREE.Sprite(new THREE.SpriteMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+    m.ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.14, 64), new THREE.MeshBasicMaterial({ color: 0xff9a3d, transparent: true }));
+    m.g.add(m.ring); live.add(m.shadow, m.g);
+    return m;
+  });
+  function setKeyDir(d) {
+    keySun.set(d[0] * 1.2, d[1] * 1.2, 0.75).normalize();
+    minis.forEach(m => { m.mat.uniforms.sunDir.value.copy(keySun); m.atmoMat.uniforms.sunDir.value.copy(keySun); });
+  }
+
+  /* ---- camera path (same maths as camera_animation.py) */
+  const slerp = (a, b, t) => {
+    const th = Math.acos(clamp(a.dot(b), -1, 1));
+    if (th < 1e-4) return a.clone().lerp(b, t);
+    return a.clone().multiplyScalar(Math.sin((1 - t) * th) / Math.sin(th)).add(b.clone().multiplyScalar(Math.sin(t * th) / Math.sin(th)));
+  };
+  const ORIGIN = V3(0, 0, 0), N_DIVE = B3(unit(C.diveDir));
+  function divePose(far, aFar, aNow, s) {
+    const rel = far.clone().sub(aFar), dir0 = rel.clone().normalize(), h0 = Math.max(rel.length() - C.R, 0.2);
+    const dir = slerp(dir0, N_DIVE, smooth(s));
+    const alt = Math.exp(lerp(Math.log(h0), Math.log(C.diveAlt), Math.pow(s, 1.35)));
+    return { pos: aNow.clone().add(dir.multiplyScalar(C.R + alt)), target: ORIGIN.clone().lerp(aNow, smooth(Math.min(1, s * 2.2))) };
+  }
+  function camState(f) {
+    const t = S.tl, aNow = V3(-sep(f) / 2, 0, 0);
+    if (f <= t.sc1_end) return { pos: B3(C.camA).lerp(B3(C.camB), smooth(remap(f, t.sc1_start, t.sc1_end))), target: ORIGIN };
+    if (f <= t.sc3_end) return divePose(B3(C.camB), V3(-sep(t.sc1_end) / 2, 0, 0), aNow, remap(f, t.sc1_end, t.sc2_end));
+    if (f <= t.zo_end) return divePose(B3(C.camReveal), V3(-sep(t.zo_end) / 2, 0, 0), aNow, 1 - remap(f, t.sc3_end, t.zo_end));
+    if (f <= t.contact) return { pos: B3(C.camReveal).lerp(B3(C.camContact), smooth(remap(f, t.zo_end, t.contact))), target: ORIGIN };
+    return { pos: B3(C.camContact).lerp(B3(C.camEnd), smooth(remap(f, t.contact, t.end))), target: ORIGIN };
+  }
+  const wob = (x, s) => Math.sin(x * 1.7 + s) * 0.5 + Math.sin(x * 4.3 + s * 2.1) * 0.3 + Math.sin(x * 9.1 + s * 0.7) * 0.2;
+  function shakeAmp(f) {
+    const t = S.tl, c0 = t.contact;
+    if (f < c0 - t.s(0.5)) return 0;
+    const amp = f < c0 ? 0.08 * remap(f, c0 - t.s(0.5), c0) : Math.exp(-(f - c0) / t.s(1.8)) + 0.06;
+    return amp * THREE.MathUtils.degToRad(C.shakeDeg);
+  }
+  function heatAt(f) {
+    const t = S.tl;
+    if (f < t.contact) return 2;
+    const u = remap(f, t.contact, t.end);
+    return 1.05 - 1.5 * (1 - Math.pow(1 - u, 1.8));
+  }
+
+  function renderSpace(f) {
+    const t = S.tl, half = sep(f) / 2, sec = f / S.fps, age = (f - t.contact) / S.fps, rc = contactRadius(f);
+    A.g.position.set(-half, 0, 0); B.g.position.set(half, 0, 0);
+    A.spin.rotation.y = 0.35 + sec * 0.042; B.spin.rotation.y = 2.9 + sec * 0.042;
+    const flashI = age < 0 ? 0 : Math.exp(-age * 1.4) + 0.12, heat = heatAt(f);
+    for (const E of [A, B]) {
+      const u = E.mat.uniforms;
+      u.center.value.copy(E.g.position); u.cloudShift.value = sec * 0.0012; u.heat.value = heat; u.uTime.value = sec; u.flashI.value = flashI * 1.6;
+    }
+    core.visible = f >= t.contact && rc > 0.02;
+    if (core.visible) core.scale.set(0.10 + 0.55 * remap(f, t.contact, t.end), rc * 1.05, rc * 1.05);
+    ejecta.visible = age > 0; ejMat.uniforms.uAge.value = Math.max(age, 0); ejMat.uniforms.uRc.value = rc;
+    flash.visible = age >= 0; flash.scale.setScalar(C.R * (2.5 + 9 * flashI)); flash.material.opacity = Math.min(1, flashI * 1.1);
+    const ts = clamp(age / 3.5);
+    shock.visible = age > 0 && ts < 1; shock.scale.setScalar(C.R * (0.5 + 7 * ts)); shockMat.uniforms.strength.value = (1 - ts) * 0.9;
+    const cs = camState(f);
+    cam.position.copy(cs.pos);
+    cam.up.set(S.aspect < 1 ? 1 : 0, S.aspect < 1 ? 0 : 1, 0);    // portrait: collision axis along the long side
+    cam.lookAt(cs.target);
+    const amp = shakeAmp(f), x = f / t.k * 0.33;
+    if (amp > 0) { cam.rotateX(amp * wob(x, 3.1)); cam.rotateY(amp * wob(x, 17.7)); cam.rotateZ(amp * 0.6 * wob(x, 41.3)); }
+    renderer.setClearColor(0x000000, 1);
+    renderer.render(space, cam);
+  }
+  function renderLive(f) {
+    const tt = plateT(f), a = S.aspect, pose = S.work;
+    minis.forEach((m, i) => {
+      const e = pose[i], r2 = e.r * 2;
+      m.g.position.set((e.x * 2 - 1) * a, 1 - 2 * e.y, 0); m.g.scale.setScalar(r2);
+      m.spin.rotation.y = i * 2.4 + tt * 0.25; m.mat.uniforms.cloudShift.value = tt * 0.004;
+      m.shadow.position.set(m.g.position.x - keySun.x * r2 * 0.55, m.g.position.y - keySun.y * r2 * 0.55, -1);
+      m.shadow.scale.setScalar(r2 * 2.7);
+      m.ring.visible = S.place;
+    });
+    renderer.setClearColor(0x000000, 0);
+    renderer.render(live, ortho);
+  }
+  function render() { if (inLive()) renderLive(S.frame); else renderSpace(S.frame); }
+  function resize() {
+    const r = stage.getBoundingClientRect(), w = Math.max(2, Math.round(r.width)), h = Math.max(2, Math.round(r.height));
+    renderer.setSize(w, h, false);
+    S.stageW = w;
+    const a = w / h;
+    cam.aspect = a;
+    cam.fov = THREE.MathUtils.radToDeg(a >= 1 ? 2 * Math.atan(Math.tan(LONG_FOV / 2) / a) : LONG_FOV);
+    cam.updateProjectionMatrix();
+    ortho.left = -a; ortho.right = a; ortho.updateProjectionMatrix();
+    ejMat.uniforms.uPx.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2));
+    render();
+  }
+  new ResizeObserver(resize).observe(stage);
+  resize();
+  return { render, resize, setKeyDir };
+}
+
+/* ============================================================ boot */
+buildUI();
+renderChips();
+setFrame(Math.round(lerp(S.tl.sc1_start, S.tl.sc1_end, 0.8)));
+openFile(0);
+requestAnimationFrame(tick);
+previs = await initPrevis();
+if (previs) { applyDom(); previs.render(); }
+</script>
+</body>
+</html>
