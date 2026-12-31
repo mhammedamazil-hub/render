@@ -1,0 +1,14 @@
+Blender 5.3.1 | frames 1 - 152 | fps 30 | res 1080 x 1920
+Camera: ground-track reprojection through Blender camera: median 0.89px, 90th pct 2.73px over 1641 observations
+IK: max effector error 2.5 cm (frame 6)
+Foot sliding: max drift of a planted ball-of-foot 0.9 cm
+Ground: lowest armor vertex -1.5 cm (frame 93; 0 = paving)
+Continuity (frames 19-125): fastest joint moves 13.6 cm/frame at frame 54
+Landing pose f28: planted knee angle 88 deg, down-knee height 9 cm (joint centre), hands to planted knee 10/8 cm
+Departure f152: altitude 11.2 m, screen position (0.35, 0.82), depth 20.6 m
+Unpacked images: none
+MovieClip path: //assets/footage.mp4 | exists: True | tracks: 300
+NLA strips: ['A_Descent', 'B_Impact', 'B_Landing_Hold', 'C_GetUp', 'C_Walk', 'C_Walk_Comm_LookAround', 'C_Walk_Stop', 'D_Flight_Prep', 'D_Takeoff', 'D_Departure']
+Compositor: VFX_Composite | nodes: 8
+Objects: 454 | armor vertices: 338348
+Plate fidelity (lower third, QA frame 27): mean abs difference 1.18/255

@@ -1,0 +1,116 @@
+name: Build Iron Man VFX .blend
+
+# New workflow for the iron-man-vfx-shot project. It does NOT touch the other
+# workflows. Inputs come from mhammedamazil-hub/Things (public):
+#   assets/20261230_181547.mp4  -> the plate footage (assets/footage.mp4)
+#   assets/drive-file-2         -> Iron Man ZIP (Git LFS); the armor FBX is taken from it
+# Output: iron_man_vfx.blend, uploaded as a workflow artifact.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/d61dd665-render
+    paths:
+      - "iron-man-vfx-shot/**"
+      - ".github/workflows/build-vfx-blend.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    env:
+      BLENDER_VERSION: "5.3.1"
+      PROJECT: iron-man-vfx-shot
+
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v4
+
+      - name: Checkout Things (footage + model, via Git LFS)
+        uses: actions/checkout@v4
+        with:
+          repository: mhammedamazil-hub/Things
+          path: things
+          lfs: true
+
+      - name: Install system libraries and ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 \
+            libgl1 libxkbcommon0 libsm6 libice6 libxext6 libxt6 ffmpeg
+
+      - name: Download Blender
+        run: |
+          curl -fL -o blender.tar.xz \
+            "https://download.blender.org/release/Blender5.3/blender-${BLENDER_VERSION}-linux-x64.tar.xz"
+          tar xf blender.tar.xz -C "$RUNNER_TEMP"
+          DIR="$RUNNER_TEMP/blender-${BLENDER_VERSION}-linux-x64"
+          echo "BLENDER=$DIR/blender" >> "$GITHUB_ENV"
+          echo "BLENDER_PY=$(ls -d "$DIR"/5.3/python/bin/python3.* | grep -E 'python3\.[0-9]+$' | head -1)" >> "$GITHUB_ENV"
+
+      - name: Stage footage and armor model
+        run: |
+          set -euo pipefail
+          mkdir -p "$PROJECT/assets/model"
+          cp things/assets/20261230_181547.mp4 "$PROJECT/assets/footage.mp4"
+
+          # The armor FBX comes from the Iron Man ZIP in Things (LFS).
+          mkdir -p /tmp/armor
+          unzip -q things/assets/drive-file-2 -d /tmp/armor
+          echo "Files in the Iron Man ZIP:"
+          find /tmp/armor -type f | sed 's/^/  /'
+          FBX=$(find /tmp/armor -iname "*.fbx" -type f -printf "%s %p\n" | sort -rn | head -1 | cut -d' ' -f2-)
+          if [ -z "$FBX" ]; then
+            echo "::error::No .fbx found inside drive-file-2"
+            exit 1
+          fi
+          cp "$FBX" "$PROJECT/assets/model/armor_mk_supplied.fbx"
+          echo "Armor FBX: $FBX"
+
+          # Footage must match what the scripts were tuned for.
+          ffprobe -v error -select_streams v:0 \
+            -show_entries stream=width,height,r_frame_rate,nb_frames \
+            -of default=nw=1 "$PROJECT/assets/footage.mp4"
+
+      - name: Install Python packages for the tracking step (into Blender's Python)
+        working-directory: iron-man-vfx-shot
+        run: |
+          "$BLENDER_PY" -m ensurepip --upgrade
+          "$BLENDER_PY" -m pip install --target pylibs -r requirements.txt
+
+      - name: Solve camera tracking
+        working-directory: iron-man-vfx-shot
+        env:
+          VFX_PYLIBS: ${{ github.workspace }}/iron-man-vfx-shot/pylibs
+        run: |
+          "$BLENDER" -b --factory-startup --python scripts/camera_tracking.py
+
+      - name: Build the scene
+        working-directory: iron-man-vfx-shot
+        env:
+          VFX_PYLIBS: ${{ github.workspace }}/iron-man-vfx-shot/pylibs
+        run: |
+          "$BLENDER" -b --factory-startup --python scripts/setup_scene.py
+          ls -lh iron_man_vfx.blend
+
+      - name: Verify the scene
+        working-directory: iron-man-vfx-shot
+        env:
+          VFX_PYLIBS: ${{ github.workspace }}/iron-man-vfx-shot/pylibs
+        run: |
+          "$BLENDER" -b iron_man_vfx.blend --python scripts/verify_scene.py | tee verify.log
+          { echo "### Scene verification"; echo '```'; tail -40 verify.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload .blend artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iron_man_vfx_blend
+          path: iron-man-vfx-shot/iron_man_vfx.blend
+          if-no-files-found: warn
+          retention-days: 14

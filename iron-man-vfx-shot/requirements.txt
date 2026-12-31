@@ -1,0 +1,9 @@
+# Opening / rendering iron_man_vfx.blend needs ONLY Blender 5.3 (tested: 5.3.1). No pip packages.
+#
+# The packages below are needed only to REBUILD the project from scripts/. Install them where
+# Blender's bundled Python can see them, e.g.
+#   <blender>/5.3/python/bin/python3.13 -m pip install --target ./pylibs -r requirements.txt
+#   VFX_PYLIBS=$PWD/pylibs blender -b --factory-startup --python scripts/setup_scene.py
+# (numpy ships with Blender; delete a duplicate numpy from ./pylibs if pip pulls one in)
+opencv-python-headless==5.1.0.95
+scipy==1.18.1
