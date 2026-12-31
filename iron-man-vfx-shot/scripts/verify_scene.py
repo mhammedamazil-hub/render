@@ -95,9 +95,15 @@ log(f"Departure f152: altitude {p.z:.1f} m, screen position ({v.x:.2f}, {v.y:.2f
 # 3. file integrity
 missing = [i.name for i in bpy.data.images if i.source in {"FILE", "MOVIE"} and not i.packed_file]
 log("Unpacked images:", missing or "none")
-log("MovieClip path:", bpy.data.movieclips[0].filepath, "| exists:",
-    os.path.exists(bpy.path.abspath(bpy.data.movieclips[0].filepath)),
-    "| tracks:", len(bpy.data.movieclips[0].tracking.tracks))
+external = []
+external += [f"image:{i.name}" for i in bpy.data.images if i.source in {"FILE", "MOVIE", "SEQUENCE"} and not i.packed_file]
+external += [f"sound:{x.name}" for x in bpy.data.sounds if not x.packed_file]
+external += [f"movieclip:{m.name}" for m in bpy.data.movieclips]
+external += [f"text-file:{t.name}" for t in bpy.data.texts if t.filepath]
+external += [f"library:{l.name}" for l in bpy.data.libraries]
+log("External references:", external or "none")
+if external:
+    raise SystemExit("external references remain: " + ", ".join(external))
 log("NLA strips:", [s.name for t in arm.animation_data.nla_tracks for s in t.strips])
 log("Compositor:", sc.compositing_node_group.name if sc.compositing_node_group else None,
     "| nodes:", len(sc.compositing_node_group.nodes))

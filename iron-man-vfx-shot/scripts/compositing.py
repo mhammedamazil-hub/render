@@ -30,11 +30,4 @@ def build():
     out.location = (400, 0)
     L.new(glare.outputs["Image"], out.inputs[0])
 
-    # original audio on the sequencer (muxed into the final MP4)
-    sed = sc.sequence_editor_create()
-    try:
-        snd = sed.strips.new_sound("Original_audio", os.path.join(ROOT, "assets", "footage_audio.wav"), 1, 1)
-        snd.sound.pack()
-    except Exception as ex:
-        print("audio strip skipped:", ex)
     sc.render.use_sequencer = False

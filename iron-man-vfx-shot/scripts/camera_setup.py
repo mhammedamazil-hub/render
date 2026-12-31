@@ -58,7 +58,11 @@ def build_clip(cam):
         for _, i, x, y in rows:
             t.markers.insert_frame(int(i) + 1).co = (x / W, 1 - y / H)
     bpy.context.scene.active_clip = clip
-    return clip
+    # The clip only linked to footage.mp4 and is not used by the render. Remove it so the
+    # .blend has no external movie reference. The camera keys and point cloud stay.
+    bpy.context.scene.active_clip = None
+    bpy.data.movieclips.remove(clip)
+    return None
 
 
 def build_point_cloud(col):

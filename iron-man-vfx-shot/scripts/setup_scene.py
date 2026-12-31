@@ -58,8 +58,9 @@ def main():
     render_setup.output_settings()
 
     for s in SCRIPTS:
-        t = bpy.data.texts.load(os.path.join(HERE, s))
-        t.name = s
+        t = bpy.data.texts.new(s)            # in-memory copy: no external file path
+        with open(os.path.join(HERE, s), encoding="utf-8") as fh:
+            t.from_string(fh.read())
     for k, v in info.items():
         sc[k] = v
 
