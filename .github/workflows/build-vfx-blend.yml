@@ -126,6 +126,8 @@ jobs:
           set -e
           { echo "### Frame 27 render (exit $rc)"; echo '```'; tail -60 render.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           ls -la render_frames
+          free -m | sed 's/^/::notice title=free::/'
+          grep -v '^\s*$' render.log | tail -12 | sed 's/^/::notice title=blender::/'
           exit $rc
 
       - name: Upload rendered frame
