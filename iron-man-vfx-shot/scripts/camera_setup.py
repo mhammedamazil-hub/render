@@ -57,12 +57,6 @@ def build_clip(cam):
                                      frame=int(rows[0, 1]) + 1)
         for _, i, x, y in rows:
             t.markers.insert_frame(int(i) + 1).co = (x / W, 1 - y / H)
-    bg = cam.data.background_images.new()
-    bg.source = "MOVIE_CLIP"
-    bg.clip = clip
-    bg.alpha = 1.0
-    bg.display_depth = "BACK"
-    cam.data.show_background_images = True
     bpy.context.scene.active_clip = clip
     return clip
 

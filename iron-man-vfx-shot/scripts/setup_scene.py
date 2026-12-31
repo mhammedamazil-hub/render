@@ -21,7 +21,7 @@ import render_setup
 import compositing
 
 SCRIPTS = ["setup_scene.py", "camera_tracking.py", "camera_setup.py", "character_rig.py",
-           "animation.py", "impact_effects.py", "compositing.py", "render_setup.py", "verify_scene.py"]
+           "animation.py", "impact_effects.py", "compositing.py", "render_setup.py", "plate_planes.py", "verify_scene.py"]
 
 
 def collection(name):
@@ -47,6 +47,8 @@ def main():
     cam_col = collection("Camera_and_Tracking")
     cam = camera_setup.build_camera(cam_col)
     camera_setup.build_clip(cam)
+    import plate_planes
+    plate_planes.build(cam, collection("Plate_Background"))
     camera_setup.build_point_cloud(cam_col)
     camera_setup.environment_proxies(collection("Environment_Holdouts"))
 
