@@ -81,11 +81,15 @@ jobs:
             echo "::error::Over SheepIt's 2,048 MB limit. Re-run with texture_size 1024."
             exit 1
           fi
-          "$BLENDER" -b out/throne_sheepit.blend --python-exit-code 1 -P python/check_packed.py
+          "$BLENDER" -b out/throne_sheepit.blend --python-exit-code 1 -P python/check_packed.py \
+            | tee check.log
+          { echo "### SheepIt .blend check"; echo '```'; grep "\[check\]" check.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload .blend artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: throne_sheepit_${{ env.TEXTURE_SIZE }}px
           path: iron-man-vs-doctor-doom/out/throne_sheepit.blend
+          if-no-files-found: warn
           retention-days: 14
