@@ -1,4 +1,4 @@
-name: Render SheepIt for 2 Hours
+name: Render SheepIt (5 Hours Parallel)
 
 on:
   workflow_dispatch:
@@ -6,10 +6,14 @@ on:
 jobs:
   render-frames:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 330 # 5.5 hours (gives 30 mins buffer to finish active frames before GitHub's 6-hour hard limit)
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: [1, 2, 3, 4] # Runs 4 virtual machines at once (up to 20 allowed on GitHub Free)
 
     steps:
-      - name: Run SheepIt Client for 2 Hours
+      - name: Run SheepIt Worker ${{ matrix.worker }}
         env:
           SHEEPIT_LOGIN: ${{ secrets.SHEEPIT_LOGIN }}
           SHEEPIT_KEY: ${{ secrets.SHEEPIT_KEY }}
@@ -17,14 +21,14 @@ jobs:
           mkdir -p sheepit-cache
           chmod 777 sheepit-cache
 
-          # Run for 2 hours (7200s); send SIGINT so SheepIt finishes the active frame and uploads points
-          timeout --signal=SIGINT --kill-after=15m 7200s docker run --rm \
-            --name sheepit-worker \
+          # Run for 5 hours (18000s); send SIGINT so SheepIt finishes the active frame and uploads points
+          timeout --signal=SIGINT --kill-after=15m 18000s docker run --rm \
+            --name sheepit-worker-${{ matrix.worker }} \
             -v "$PWD/sheepit-cache:/sheepit/cache" \
             -e SHEEP_LOGIN="$SHEEPIT_LOGIN" \
             -e SHEEP_PASSWORD="$SHEEPIT_KEY" \
             -e SHEEP_COMPUTE_METHOD="CPU" \
             -e SHEEP_CORES="4" \
             -e SHEEP_MEMORY="12G" \
-            -e SHEEP_RENDERTIME="12" \
+            -e SHEEP_RENDERTIME="20" \
             sheepitrenderfarm/client:text || true
