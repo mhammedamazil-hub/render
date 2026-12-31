@@ -1,0 +1,66 @@
+
+name: Download Google Drive Files
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install Git LFS
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git-lfs
+          git lfs install
+
+      - name: Configure Git LFS
+        run: |
+          git lfs track "assets/drive-file-1"
+          git lfs track "assets/drive-file-2"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install gdown
+        run: pip install gdown
+
+      - name: Download both files
+        run: |
+          mkdir -p assets
+
+          gdown "126EQ0mHga-P_Vboydcob5LvP7PvxtJX9" \
+            -O assets/drive-file-1
+
+          gdown "1QM9xKcSiUbTUZmVpcmGNbxYEaRbcunfT" \
+            -O assets/drive-file-2
+
+      - name: Verify downloads
+        run: |
+          test -s assets/drive-file-1
+          test -s assets/drive-file-2
+          ls -lh assets/
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add .gitattributes assets/
+          git diff --cached --quiet || git commit -m "Add Google Drive assets using LFS"
+
+          git push origin HEAD:main
