@@ -109,7 +109,7 @@ jobs:
           "$BLENDER" -b --factory-startup --python scripts/setup_scene.py > build.log 2>&1
           rc=$?
           set -e
-          grep -v '^\s*$' build.log | tail -40 | sed 's/^/::notice title=build::/'
+          grep -E 'PLATE|Error|error|plate|packed|Traceback' build.log | tail -8 | sed 's/^/::notice title=build::/'
           test $rc -eq 0
           ls -lh iron_man_vfx.blend
 
