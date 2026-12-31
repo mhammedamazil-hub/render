@@ -113,6 +113,21 @@ jobs:
           "$BLENDER" -b iron_man_vfx.blend --python scripts/verify_scene.py | tee verify.log
           { echo "### Scene verification"; echo '```'; tail -40 verify.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Package SheepIt zip
+        working-directory: iron-man-vfx-shot
+        run: |
+          rm -f ../iron_man_vfx_sheepit.zip
+          zip -q -9 ../iron_man_vfx_sheepit.zip iron_man_vfx.blend
+          unzip -l ../iron_man_vfx_sheepit.zip
+
+      - name: Upload SheepIt zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: iron_man_vfx_sheepit_zip
+          path: iron_man_vfx_sheepit.zip
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload .blend artifact
         if: always()
         uses: actions/upload-artifact@v4
