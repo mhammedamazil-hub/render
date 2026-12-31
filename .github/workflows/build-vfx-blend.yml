@@ -105,7 +105,12 @@ jobs:
         env:
           VFX_PYLIBS: ${{ github.workspace }}/iron-man-vfx-shot/pylibs
         run: |
-          "$BLENDER" -b --factory-startup --python scripts/setup_scene.py
+          set +e
+          "$BLENDER" -b --factory-startup --python scripts/setup_scene.py > build.log 2>&1
+          rc=$?
+          set -e
+          grep -v '^\s*$' build.log | tail -40 | sed 's/^/::notice title=build::/'
+          test $rc -eq 0
           ls -lh iron_man_vfx.blend
 
       - name: Verify the scene
