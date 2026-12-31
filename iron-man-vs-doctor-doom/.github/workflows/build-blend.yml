@@ -1,0 +1,90 @@
+name: Build SheepIt .blend
+
+# Builds one self-contained .blend (packed textures, relative paths) for
+# SheepIt. No rendering happens here, so no GPU is needed.
+# The file is uploaded as a workflow artifact (Actions tab -> run -> Artifacts).
+
+on:
+  workflow_dispatch:
+    inputs:
+      texture_size:
+        description: "Max character texture size in px (SheepIt limit is 2,048 MB per project)"
+        required: true
+        default: "1024"
+        type: choice
+        options: ["1024", "2048"]
+  push:
+    branches:
+      - arena/d61dd665-render
+    paths:
+      - "iron-man-vs-doctor-doom/python/**"
+      - "iron-man-vs-doctor-doom/assets/download_models.py"
+      - "iron-man-vs-doctor-doom/.github/workflows/build-blend.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: iron-man-vs-doctor-doom
+
+    env:
+      BLENDER_VERSION: "4.2.9"
+      TEXTURE_SIZE: ${{ inputs.texture_size || '1024' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Blender runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 \
+            libgl1 libxkbcommon0 libsm6 libice6 libxext6 libxt6
+
+      - name: Download Blender
+        run: |
+          curl -fL -o blender.tar.xz \
+            "https://download.blender.org/release/Blender4.2/blender-${BLENDER_VERSION}-linux-x64.tar.xz"
+          tar xf blender.tar.xz -C "$RUNNER_TEMP"
+          echo "BLENDER=$RUNNER_TEMP/blender-${BLENDER_VERSION}-linux-x64/blender" >> "$GITHUB_ENV"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download character models from Google Drive
+        run: |
+          pip install gdown
+          python3 assets/download_models.py
+
+      - name: Build the .blend
+        run: |
+          mkdir -p out
+          "$BLENDER" -b --python-exit-code 1 -P python/main.py -- \
+            --preset final \
+            --texture-size "$TEXTURE_SIZE" \
+            --save-blend out/throne_sheepit.blend
+
+      - name: Check packing and size
+        run: |
+          ls -lh out/throne_sheepit.blend
+          SIZE_MB=$(( $(stat -c %s out/throne_sheepit.blend) / 1048576 ))
+          echo "Size: ${SIZE_MB} MB (SheepIt limit 2048 MB)"
+          if [ "$SIZE_MB" -gt 2048 ]; then
+            echo "::error::Over SheepIt's 2,048 MB limit. Re-run with texture_size 1024."
+            exit 1
+          fi
+          "$BLENDER" -b out/throne_sheepit.blend --python-exit-code 1 -P python/check_packed.py
+
+      - name: Upload .blend artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: throne_sheepit_${{ env.TEXTURE_SIZE }}px
+          path: iron-man-vs-doctor-doom/out/throne_sheepit.blend
+          retention-days: 14
