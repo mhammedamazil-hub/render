@@ -2,6 +2,7 @@ name: Build SheepIt .blend
 
 # Builds one self-contained .blend (packed textures, relative paths) for
 # SheepIt. No rendering happens here, so no GPU is needed.
+# Lives at the repo root (GitHub only reads root .github/workflows).
 # The file is uploaded as a workflow artifact (Actions tab -> run -> Artifacts).
 
 on:
@@ -19,7 +20,7 @@ on:
     paths:
       - "iron-man-vs-doctor-doom/python/**"
       - "iron-man-vs-doctor-doom/assets/download_models.py"
-      - "iron-man-vs-doctor-doom/.github/workflows/build-blend.yml"
+      - ".github/workflows/build-blend.yml"
 
 permissions:
   contents: read
