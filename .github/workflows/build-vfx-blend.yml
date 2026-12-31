@@ -42,7 +42,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 \
-            libgl1 libxkbcommon0 libsm6 libice6 libxext6 libxt6 ffmpeg
+            libgl1 libxkbcommon0 libsm6 libice6 libxext6 libxt6 ffmpeg \
+            libegl1 libgles2 libvulkan1
 
       - name: Download Blender
         run: |
