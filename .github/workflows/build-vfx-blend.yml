@@ -82,10 +82,11 @@ jobs:
         working-directory: iron-man-vfx-shot
         run: |
           mkdir -p assets/plate
-          ffmpeg -hide_banner -loglevel error -y -i assets/footage.mp4 -q:v 2 assets/plate/frame_%04d.jpg
+          ffmpeg -hide_banner -loglevel error -y -i assets/footage.mp4 -q:v 2 -start_number 0 assets/plate/frame_%04d.jpg
           n=$(ls assets/plate/frame_*.jpg | wc -l)
           echo "plate frames: $n"
           test "$n" -eq 152
+          ls assets/plate | head -2
 
       - name: Install Python packages for the tracking step (into Blender's Python)
         working-directory: iron-man-vfx-shot
