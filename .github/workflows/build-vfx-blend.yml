@@ -103,6 +103,7 @@ jobs:
         env:
           VFX_PYLIBS: ${{ github.workspace }}/iron-man-vfx-shot/pylibs
         run: |
+          set -o pipefail
           "$BLENDER" -b iron_man_vfx.blend --python scripts/verify_scene.py | tee verify.log
           { echo "### Scene verification"; echo '```'; tail -40 verify.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
