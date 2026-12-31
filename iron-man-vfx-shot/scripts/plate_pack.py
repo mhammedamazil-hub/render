@@ -20,9 +20,29 @@ def load_plate_sequence(name):
     img.name = name
     img.source = "SEQUENCE"
     img.use_view_as_render = False
-    img.pack()
-    packed = len(getattr(img, "packed_files", []) or []) or (1 if img.packed_file else 0)
-    print(f"PLATE {name}: source={img.source} frames={N_FRAMES} packed_entries={packed}")
+
+    def count(i):
+        pf = getattr(i, "packed_files", None)
+        n = len(pf) if pf is not None else 0
+        return n or (1 if i.packed_file else 0)
+
+    # Python's Image.pack() only packed one frame of the sequence in testing, so try the
+    # operators that pack every frame, and report the count after each attempt.
+    attempts = []
+    try:
+        with bpy.context.temp_override(edit_image=img, id=img):
+            bpy.ops.image.pack()
+        attempts.append(("image.pack operator", count(img)))
+    except Exception as ex:
+        attempts.append(("image.pack operator failed: " + str(ex)[:120], count(img)))
+    if count(img) < N_FRAMES:
+        try:
+            bpy.ops.file.pack_all()
+            attempts.append(("file.pack_all", count(img)))
+        except Exception as ex:
+            attempts.append(("file.pack_all failed: " + str(ex)[:120], count(img)))
+    packed = count(img)
+    print(f"PLATE {name}: source={img.source} frames={N_FRAMES} attempts={attempts}")
     if packed < N_FRAMES:
-        raise RuntimeError(f"only {packed} of {N_FRAMES} plate frames were packed")
+        raise RuntimeError(f"only {packed} of {N_FRAMES} plate frames were packed: {attempts}")
     return img
