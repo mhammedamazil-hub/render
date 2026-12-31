@@ -26,5 +26,5 @@ jobs:
             -e SHEEP_COMPUTE_METHOD="CPU" \
             -e SHEEP_CORES="4" \
             -e SHEEP_MEMORY="12G" \
-            -e SHEEP_RENDERTIME="8" \
+            -e SHEEP_RENDERTIME="12" \
             sheepitrenderfarm/client:text || true
