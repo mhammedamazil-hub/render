@@ -57,9 +57,13 @@ def build_clip(cam):
                                      frame=int(rows[0, 1]) + 1)
         for _, i, x, y in rows:
             t.markers.insert_frame(int(i) + 1).co = (x / W, 1 - y / H)
+    import plate_pack
     bg = cam.data.background_images.new()
-    bg.source = "MOVIE_CLIP"
-    bg.clip = clip
+    bg.source = "IMAGE"
+    bg.image = plate_pack.load_plate_sequence("Plate_camera_bg")
+    bg.image_user.frame_start = 1
+    bg.image_user.frame_duration = plate_pack.N_FRAMES
+    bg.image_user.use_auto_refresh = True
     bg.alpha = 1.0
     bg.display_depth = "BACK"
     cam.data.show_background_images = True

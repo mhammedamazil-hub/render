@@ -21,7 +21,7 @@ import render_setup
 import compositing
 
 SCRIPTS = ["setup_scene.py", "camera_tracking.py", "camera_setup.py", "character_rig.py",
-           "animation.py", "impact_effects.py", "compositing.py", "render_setup.py", "verify_scene.py"]
+           "animation.py", "impact_effects.py", "compositing.py", "render_setup.py", "plate_pack.py", "verify_scene.py"]
 
 
 def collection(name):
@@ -64,7 +64,7 @@ def main():
     sc.frame_set(1)
     bpy.ops.file.pack_all()
     for img in bpy.data.images:
-        if img.source in {"FILE", "MOVIE"} and not img.packed_file and img.filepath:
+        if img.source in {"FILE", "MOVIE", "SEQUENCE"} and not img.packed_file and img.filepath:
             try:
                 img.pack()
             except Exception as ex:

@@ -20,9 +20,8 @@ def build():
         n.location, n.label = (x, y), label
         return n
 
-    plate = bpy.data.images.load(os.path.join(ROOT, "assets", "footage.mp4"))
-    plate.name = "Plate_footage.mp4"
-    plate.pack()
+    import plate_pack
+    plate = plate_pack.load_plate_sequence("Plate_footage")
     src = node("CompositorNodeImage", -700, 250, "Original footage")
     src.image = plate
     src.frame_duration, src.frame_start, src.frame_offset = 152, 1, 0

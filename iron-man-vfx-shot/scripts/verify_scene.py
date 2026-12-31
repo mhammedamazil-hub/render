@@ -93,7 +93,7 @@ v = world_to_camera_view(sc, cam, p)
 log(f"Departure f152: altitude {p.z:.1f} m, screen position ({v.x:.2f}, {v.y:.2f}), depth {v.z:.1f} m")
 
 # 3. file integrity
-missing = [i.name for i in bpy.data.images if i.source in {"FILE", "MOVIE"} and not i.packed_file]
+missing = [i.name for i in bpy.data.images if i.source in {"FILE", "MOVIE", "SEQUENCE"} and not i.packed_file]
 log("Unpacked images:", missing or "none")
 log("MovieClip path:", bpy.data.movieclips[0].filepath, "| exists:",
     os.path.exists(bpy.path.abspath(bpy.data.movieclips[0].filepath)),
