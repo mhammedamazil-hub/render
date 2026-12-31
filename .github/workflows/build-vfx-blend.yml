@@ -115,3 +115,20 @@ jobs:
           path: iron-man-vfx-shot/iron_man_vfx.blend
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Render frame 27 (full settings)
+        working-directory: iron-man-vfx-shot
+        run: |
+          set -o pipefail
+          mkdir -p render_frames
+          "$BLENDER" -b iron_man_vfx.blend -o "$PWD/render_frames/frame_" -F PNG -f 27 | tee render.log
+          ls -la render_frames
+
+      - name: Upload rendered frame
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iron_man_vfx_frame_0027
+          path: iron-man-vfx-shot/render_frames/
+          if-no-files-found: warn
+          retention-days: 14
