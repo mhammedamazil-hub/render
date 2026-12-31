@@ -66,12 +66,18 @@ def main():
     if args.save_blend:
         path = os.path.abspath(args.save_blend)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        try:
-            bpy.ops.file.pack_all()
-        except RuntimeError as exc:
-            print("[main] could not pack all files:", exc)
+        # Self-contained file for render farms (SheepIt): every image packed,
+        # every path relative, so nothing points at this Colab disk.
+        bpy.ops.file.pack_all()
+        bpy.ops.file.make_paths_relative()
+        unpacked = [i.name for i in bpy.data.images if i.source == "FILE" and not i.packed_file]
+        if unpacked:
+            raise SystemExit(f"[main] not packed, refusing to save: {unpacked[:5]}")
         bpy.ops.wm.save_as_mainfile(filepath=path, compress=True)
-        print("[main] saved", path)
+        size_mb = os.path.getsize(path) / 2**20
+        print(f"[main] saved {path} ({size_mb:.0f} MB)")
+        if size_mb > 2048:
+            print("[main] WARNING: over SheepIt's 2,048 MB project limit; lower --texture-size")
 
     out = config.PATHS["output"]
     if args.stills:
