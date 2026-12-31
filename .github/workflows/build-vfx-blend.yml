@@ -119,16 +119,22 @@ jobs:
       - name: Render frame 27 (full settings)
         working-directory: iron-man-vfx-shot
         run: |
-          set -o pipefail
           mkdir -p render_frames
-          "$BLENDER" -b iron_man_vfx.blend -o "$PWD/render_frames/frame_" -F PNG -f 27 | tee render.log
+          set +e
+          "$BLENDER" -b iron_man_vfx.blend -o "$PWD/render_frames/frame_" -F PNG -f 27 > render.log 2>&1
+          rc=$?
+          set -e
+          { echo "### Frame 27 render (exit $rc)"; echo '```'; tail -60 render.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           ls -la render_frames
+          exit $rc
 
       - name: Upload rendered frame
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: iron_man_vfx_frame_0027
-          path: iron-man-vfx-shot/render_frames/
+          path: |
+            iron-man-vfx-shot/render_frames/
+            iron-man-vfx-shot/render.log
           if-no-files-found: warn
           retention-days: 14
