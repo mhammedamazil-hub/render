@@ -108,7 +108,7 @@ def terrain_material(kind, crest_z, height):
     mat = bpy.data.materials.new(f"ground_{kind}_{int(crest_z)}")
     g = Tree(mat.node_tree)
     geo = g.node("ShaderNodeNewGeometry")
-    pos = geo.outputs["Position"]
+    pos = g.scaled(geo.outputs["Position"], (1000.0,) * 3)   # shot world is km; the material was authored in metres
     sep = g.node("ShaderNodeSeparateXYZ", [(0, pos)]).outputs
     nz = g.node("ShaderNodeSeparateXYZ", [(0, geo.outputs["True Normal"])]).outputs["Z"]
     grass_tex, rock_tex, scree_tex = load("grass"), load("rock"), load("scree")
@@ -176,7 +176,7 @@ def terrain_material(kind, crest_z, height):
 def flat_material(name, colour, rough=False, haze=True):
     mat = bpy.data.materials.new(name)
     g = Tree(mat.node_tree)
-    pos = g.node("ShaderNodeNewGeometry").outputs["Position"]
+    pos = g.scaled(g.node("ShaderNodeNewGeometry").outputs["Position"], (1000.0,) * 3)
     col = colour
     if rough:  # per-tree variation
         rnd = g.node("ShaderNodeObjectInfo").outputs["Random"]
