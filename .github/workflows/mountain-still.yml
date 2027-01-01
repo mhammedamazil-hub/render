@@ -48,9 +48,9 @@ jobs:
       - name: Render still
         run: |
           mkdir -p renders
-          free -m
+          free -m | tee -a renders/build.log
           set -o pipefail
-          python build.py --still renders/mountain_still.png --width "${{ github.event.inputs.width }}" --samples "${{ github.event.inputs.samples }}" --quality 0.8 2>&1 | tee renders/build.log
+          python build.py --still renders/mountain_still.png --width "${{ github.event.inputs.width }}" --samples "${{ github.event.inputs.samples }}" --quality 0.8 2>&1 | tee -a renders/build.log
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -60,13 +60,16 @@ jobs:
             two-earths/mountain_remake/renders/
           retention-days: 30
 
-      - name: Publish JPEG preview to the branch
+      - name: Publish JPEG preview and build log to the branch
+        if: always()
         run: |
+          mkdir -p ../../two-earths/mountain-previews
+          cp -f renders/build.log ../../two-earths/mountain-previews/build.log 2>/dev/null || true
           python - <<'PY'
           import cv2, os
-          os.makedirs("../../two-earths/mountain-previews", exist_ok=True)
-          img = cv2.imread("renders/mountain_still.png")
-          cv2.imwrite("../../two-earths/mountain-previews/still.jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 92])
+          if os.path.exists("renders/mountain_still.png"):
+              img = cv2.imread("renders/mountain_still.png")
+              cv2.imwrite("../../two-earths/mountain-previews/still.jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 92])
           PY
           cd "$GITHUB_WORKSPACE"
           git config user.name "github-actions"
