@@ -1,6 +1,11 @@
 name: Mountain remake still render
 
 on:
+  push:
+    branches: [arena/83f9d21d-render]
+    paths:
+      - "two-earths/mountain_remake/**"
+      - ".github/workflows/mountain-still.yml"
   workflow_dispatch:
     inputs:
       width:
