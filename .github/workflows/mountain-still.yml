@@ -48,12 +48,16 @@ jobs:
       - name: Render still
         run: |
           mkdir -p renders
-          python build.py --still renders/mountain_still.png --width "${{ github.event.inputs.width }}" --samples "${{ github.event.inputs.samples }}"
+          free -m
+          set -o pipefail
+          python build.py --still renders/mountain_still.png --width "${{ github.event.inputs.width }}" --samples "${{ github.event.inputs.samples }}" --quality 0.8 2>&1 | tee renders/build.log
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: mountain-still-${{ github.run_number }}
-          path: two-earths/mountain_remake/renders/mountain_still.png
+          path: |
+            two-earths/mountain_remake/renders/
           retention-days: 30
 
       - name: Publish JPEG preview to the branch
