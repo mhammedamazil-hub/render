@@ -1,0 +1,9 @@
+# Large generated outputs: rebuilt by CI or locally, never committed
+*.blend
+*.blend1
+renders/
+qc/
+assets/generated_assets/human_card/
+assets/generated_assets/human_card_filled/
+__pycache__/
+node_modules/

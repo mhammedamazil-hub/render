@@ -1,0 +1,64 @@
+name: Two Earths build and QC render
+
+on:
+  workflow_dispatch:
+    inputs:
+      frames:
+        description: "Comma-separated frames to render as QC stills"
+        default: "292,577,1058"
+        required: false
+      samples:
+        description: "Cycles samples for QC stills"
+        default: "16"
+        required: false
+  push:
+    branches: [arena/83f9d21d-render]
+    paths:
+      - "two-earths/python/scripts/**"
+      - "two-earths/python/main.py"
+      - ".github/workflows/two-earths-qc.yml"
+
+jobs:
+  build-and-render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    defaults:
+      run:
+        working-directory: two-earths/python
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: X11 and GL runtime libraries for bpy
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libxrender1 libxi6 libxkbcommon0 libxkbcommon-x11-0 libsm6 libice6 libxfixes3 libxxf86vm1 libgl1 libegl1 libxt6
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Python packages (bpy 5.0.1, numpy 1.x, OpenCV)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "bpy==5.0.1" "numpy==1.26.4" "opencv-python-headless==4.10.0.84" onnxruntime
+
+      - name: Regenerate performer card from matte + footage
+        run: python scripts/rotoscoping.py
+
+      - name: Build the scene
+        run: python main.py
+
+      - name: Render QC stills
+        run: |
+          FRAMES="${{ github.event.inputs.frames }}"
+          SAMPLES="${{ github.event.inputs.samples }}"
+          python scripts/qc_render.py --blend two_earths_cinematic.blend --frames "${FRAMES:-292,577,1058}" --width 960 --samples "${SAMPLES:-16}" --out renders/qc
+
+      - name: Upload blend and QC stills
+        uses: actions/upload-artifact@v4
+        with:
+          name: two-earths-build-${{ github.run_number }}
+          path: |
+            two-earths/python/two_earths_cinematic.blend
+            two-earths/python/renders/qc/*.png
+          retention-days: 30
