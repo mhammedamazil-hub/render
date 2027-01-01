@@ -5,7 +5,7 @@ on:
     inputs:
       frames:
         description: "Comma-separated frames to render as QC stills"
-        default: "292,577,1058"
+        default: "292,577,700,1058,1070,1180"
         required: false
       samples:
         description: "Cycles samples for QC stills"
@@ -55,7 +55,7 @@ jobs:
         run: |
           FRAMES="${{ github.event.inputs.frames }}"
           SAMPLES="${{ github.event.inputs.samples }}"
-          python scripts/qc_render.py --blend two_earths_cinematic.blend --frames "${FRAMES:-292,577,1058}" --width 960 --samples "${SAMPLES:-16}" --out renders/qc
+          python scripts/qc_render.py --blend two_earths_cinematic.blend --frames "${FRAMES:-292,577,700,1058,1070,1180}" --width 960 --samples "${SAMPLES:-16}" --out renders/qc
 
       - name: Upload blend and QC stills
         uses: actions/upload-artifact@v4

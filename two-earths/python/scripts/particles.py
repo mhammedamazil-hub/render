@@ -41,7 +41,8 @@ def surface(x, y):
 
 def trees(coll):
     mats = [simple("spruce_dark", (26, 50, 28), variation=0.9), simple("spruce_light", (52, 78, 34), variation=0.8)]
-    meshes = [conifer(f"spruce_{i}", mats[i % 3 == 2], i) for i in range(5)]
+    import detail
+    meshes = [detail.conifer_hi(f"spruce_{i}", mats[i % 3 == 2], i) for i in range(5)]
     # candidates: uniform in screen columns, denser near the camera
     n = 220000
     d = np.exp(rng.uniform(np.log(0.9), np.log(7.5), n))
@@ -75,7 +76,8 @@ def boulder_mesh(name, mat, seed):
 def ledge_detail(coll, centre):
     rock = simple("ledge_rock", (134, 126, 114), variation=0.8, scale=2500.0)
     grass = simple("ledge_grass", (112, 132, 48), variation=0.9, scale=400.0)
-    rocks = [boulder_mesh(f"boulder_{i}", rock, 40 + i) for i in range(5)]
+    import detail
+    rocks = [detail.rock_hi(f"boulder_{i}", rock, 40 + i, subdiv=4) for i in range(5)]
     tuft_v, tuft_f = [], []
     for i in range(16):
         a, l = rng.uniform(0, 6.3), rng.uniform(0.5, 1.0)

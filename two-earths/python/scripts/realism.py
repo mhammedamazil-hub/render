@@ -117,3 +117,43 @@ def finish(scene):
     tree.links.new(cb.outputs["Image"], grp_out.inputs[0])
     scene.compositing_node_group = tree
     return tree
+
+def dust_motes(coll_fx, anchor):
+    """Fine airborne dust drifting through the valley light during the live shot (particle system)."""
+    hidden = bpy.data.collections.get("FX_templates") or bpy.data.collections.new("FX_templates")
+    if hidden.name not in [c.name for c in coll_fx.children]:
+        coll_fx.children.link(hidden)
+    hidden.hide_render = True
+    tmesh = bpy.data.meshes.new("mote_mesh")
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0); bm.to_mesh(tmesh); bm.free()
+    m, t = new_mat("dust_mote")
+    bsdf = t.n("ShaderNodeBsdfDiffuse", {"Color": lin((200, 192, 176))})
+    t.n("ShaderNodeOutputMaterial", {"Surface": bsdf.outputs[0]})
+    tmesh.materials.append(m)
+    mote = bpy.data.objects.new("dust_mote_template", tmesh)
+    mote.scale = (0.00013,) * 3
+    hidden.objects.link(mote)
+    src = bpy.data.meshes.new("dust_emitter")
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.05); bm.to_mesh(src); bm.free()
+    em = bpy.data.objects.new("DUST_EMITTER", src)
+    em.location = anchor
+    for a in ("visible_camera", "visible_diffuse", "visible_glossy", "visible_transmission",
+              "visible_volume_scatter", "visible_shadow"):
+        setattr(em, a, False)
+    coll_fx.objects.link(em)
+    ps = bpy.data.particles.new("valley_dust")
+    ps.type = "EMITTER"
+    ps.count = 1400
+    ps.frame_start, ps.frame_end = 560, 760
+    ps.lifetime = 300
+    ps.lifetime_random = 0.5
+    ps.normal_factor = 0.000004      # km per frame
+    ps.factor_random = 0.8
+    ps.brownian_factor = 0.000006
+    ps.physics_type = "NEWTON"
+    ps.render_type = "OBJECT"
+    ps.instance_object = mote
+    ps.effector_weights.gravity = 0.0
+    mod = em.modifiers.new("valley_dust", "PARTICLE_SYSTEM")
+    mod.particle_system.settings = ps
+    return em

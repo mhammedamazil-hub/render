@@ -3,7 +3,7 @@ The view axis is +Y the whole time; the 90-degree horizontal->vertical change is
 quaternion-keyed roll while travelling forward (and its reverse on the way out)."""
 import bpy, json, os
 import numpy as np
-from mathutils import Matrix, Vector, Quaternion
+from mathutils import Matrix, Vector, Quaternion, Euler
 from config import *
 from terrain_generation import smooth
 from mountain_landscapes import hang_B
@@ -134,6 +134,19 @@ class Rig:
         st.update(pos=pos, gap=float(gap))
         return st
 
+def shake(f):
+    """Camera shake as small rotations (visible at any distance) and, in the live shot, handheld sway.
+    Impact: decaying 0.25-degree rattle starting just before contact. Live shot: ~0.02 deg, 1 cm drift."""
+    t = f - SHOT["impact"]
+    env = np.exp(-max(t + 6, 0) / 26.0) * (1.0 if t >= -6 else 0.0)
+    rot = np.array([np.sin(f * 1.31) + 0.5 * np.sin(f * 2.9 + 1.0),
+                    np.sin(f * 1.07 + 2.0) + 0.5 * np.sin(f * 3.1),
+                    0.6 * np.sin(f * 0.83 + 4.0)]) * (0.0045 * env)
+    live = 0.0 if not (SHOT["human"] <= f <= SHOT["human"] + 176) else 1.0
+    rot += live * np.array([np.sin(f * 0.61), np.sin(f * 0.77 + 1.0), np.sin(f * 0.53 + 2.0)]) * 0.00035
+    loc = live * np.array([np.sin(f * 0.47), np.sin(f * 0.59 + 2.0), np.sin(f * 0.41 + 1.0)]) * 0.00001
+    return loc, rot
+
 def quat(roll):
     base = Vector((0, 1, 0)).to_track_quat("-Z", "Y")
     # positive roll turns the camera's up vector to -X: lower world on the left, upper on the right
@@ -155,7 +168,11 @@ def build(scene, rig, planet_b, globals_tree):
         if prev is not None:
             q.make_compatible(prev)
         prev = q.copy()
-        co.location, co.rotation_quaternion = s["pos"], q
+        loc, rot = shake(f)
+        q = q @ Euler(tuple(float(v) for v in rot), "XYZ").to_quaternion()
+        if prev is not None:
+            q.make_compatible(prev)
+        co.location, co.rotation_quaternion = Vector(s["pos"]) + Vector(loc), q
         cam.lens, cam.shift_y = s["lens"], s["shift"]
         co.keyframe_insert("location", frame=f)
         co.keyframe_insert("rotation_quaternion", frame=f)

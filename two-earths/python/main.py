@@ -87,6 +87,7 @@ def main():
     intact_b = [b, massif] + [s for s in shells if s.name.startswith("B_")]
     destruction.build(coll_a, coll_b, mat_a, mat_b, intact_a, intact_b, puff_mat, impact)
     realism.spark_emitter(impact, SHOT["impact"])
+    realism.dust_motes(fx, (LEDGE_X, compositing.ledge_y() - HCAM_DIST, ground_z + 0.0009))
     setup_render(sc)
     realism.finish(sc)
     for name, f in SHOT.items():
