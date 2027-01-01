@@ -18,10 +18,13 @@ on:
       - "two-earths/python/main.py"
       - ".github/workflows/two-earths-qc.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build-and-render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 300
     defaults:
       run:
         working-directory: two-earths/python
@@ -62,3 +65,22 @@ jobs:
             two-earths/python/two_earths_cinematic.blend
             two-earths/python/renders/qc/*.png
           retention-days: 30
+
+      - name: Publish JPEG previews to the branch
+        run: |
+          python - <<'PY'
+          import cv2, glob, os
+          os.makedirs("../../two-earths/qc-previews", exist_ok=True)
+          for p in sorted(glob.glob("renders/qc/*.png")):
+              img = cv2.imread(p)
+              cv2.imwrite(os.path.join("../../two-earths/qc-previews", os.path.basename(p)[:-4] + ".jpg"), img, [cv2.IMWRITE_JPEG_QUALITY, 92])
+          PY
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add two-earths/qc-previews
+          if git diff --cached --quiet; then echo "no previews"; else
+            git commit -m "QC previews from build ${GITHUB_RUN_NUMBER}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+        working-directory: two-earths/python

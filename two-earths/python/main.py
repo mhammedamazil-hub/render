@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(HERE, "scripts"))
 from config import *
 import planetary_materials as pm
 import mountain_landscapes as ml
-import atmosphere, particles, compositing, lighting, camera_animation, destruction
+import atmosphere, particles, compositing, lighting, camera_animation, destruction, realism
 
 def collection(name, scene):
     c = bpy.data.collections.new(name)
@@ -66,10 +66,12 @@ def main():
     particles.ledge_detail(det, centre)
     particles.valley_details(det)
     particles.debris_and_dust(fx, puff_mat)
+    bpy.data.objects["stream"].data.materials[0] = realism.water_material()
     ground_z = float(centre[2])
     card, (hold_in, hold_out) = compositing.human_card(live, ground_z)
     rig = camera_animation.Rig(ground_z, compositing.ledge_y())
     lighting.build(sc, coll_a, coll_b)
+    realism.aerosol((coll_a, coll_b))
     camera_animation.build(sc, rig, b, pm.globals_group())
 
     # ---- visibility windows
@@ -84,8 +86,9 @@ def main():
     intact_a = [a, ledge] + [s for s in shells if s.name.startswith("A_")]
     intact_b = [b, massif] + [s for s in shells if s.name.startswith("B_")]
     destruction.build(coll_a, coll_b, mat_a, mat_b, intact_a, intact_b, puff_mat, impact)
+    realism.spark_emitter(impact, SHOT["impact"])
     setup_render(sc)
-    compositing.display_grade(sc)
+    realism.finish(sc)
     for name, f in SHOT.items():
         sc.timeline_markers.new(name, frame=f)
     sc.frame_set(SHOT["arrive"])
