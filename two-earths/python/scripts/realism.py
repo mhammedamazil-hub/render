@@ -100,10 +100,9 @@ def finish(scene):
     vs.view_transform = "AgX"
     vs.look = "None"
     tree = bpy.data.node_groups.new("TwoEarths_Post", "CompositorNodeTree")
-    tree.interface.new_socket("Image", in_out="INPUT", socket_type="NodeSocketColor")
     tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
     t = NT(tree)
-    grp_in = t.n("NodeGroupInput")
+    rlayers = t.n("CompositorNodeRLayers")
     grp_out = t.n("NodeGroupOutput")
     glare = t.n("CompositorNodeGlare")
     glare.inputs["Type"].default_value = "Bloom"
@@ -113,7 +112,7 @@ def finish(scene):
     cb.inputs["Color Lift"].default_value = (0.985, 0.99, 1.02, 1.0)   # cool shadows
     cb.inputs["Color Gamma"].default_value = (1.0, 1.0, 1.0, 1.0)
     cb.inputs["Color Gain"].default_value = (1.03, 1.0, 0.965, 1.0)    # warm highlights
-    tree.links.new(grp_in.outputs[0], glare.inputs["Image"])
+    tree.links.new(rlayers.outputs["Image"], glare.inputs["Image"])
     tree.links.new(glare.outputs["Image"], cb.inputs["Image"])
     tree.links.new(cb.outputs["Image"], grp_out.inputs[0])
     scene.compositing_node_group = tree
