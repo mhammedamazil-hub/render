@@ -39,11 +39,12 @@ def write_specs(upper, lower, w):
     """Ridge specs in the reconstruction's format. Lower ridges: depth from screen height (lower on screen is
     nearer). Upper (hanging) ridges: a fixed 20 km and the same chunking."""
     def depth_lower(py):
-        return float(np.exp(11.25 - 0.0172 * py))
+        # fitted to the hand-measured ridges: ~5.5 km at screen row 434, ~2.2 km at row 600
+        return float(np.exp(4.08 - 0.00548 * py))
     specs = {"lower": [], "upper": []}
     for i, seg in enumerate(chunks(lower, w)):
         py = np.mean([p[1] for p in seg])
-        d = float(np.clip(depth_lower(py), 1.2, 28.0))
+        d = float(np.clip(depth_lower(py), 0.9, 12.0))
         specs["lower"].append({"name": f"skyline_{i}", "depth": d, "front": 0.8 * d / 5.5 + 0.3,
                                "back": 0.8 * d / 5.5 + 0.3, "pts": seg})
     for i, seg in enumerate(chunks(upper, w)):
