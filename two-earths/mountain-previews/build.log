@@ -1,7 +1,14 @@
                total        used        free      shared  buff/cache   available
-Mem:           15983         907       11939          46        3509       15076
+Mem:           15983         925       11917          45        3513       15058
 Swap:           3071           0        3071
-usage: build.py [-h] [--still STILL] [--save SAVE] [--anim ANIM]
-                [--frames FRAMES] [--width WIDTH] [--samples SAMPLES]
-                [--quality QUALITY]
-build.py: error: argument --width: invalid int value: ''
+layer far_left 7599 trees so far
+layer snow 7599 trees so far
+layer center 9698 trees so far
+layer far_right 13136 trees so far
+layer left_green 18583 trees so far
+layer right_big 20990 trees so far
+layer fg_left 21135 trees so far
+layer fg_center 21152 trees so far
+layer fg_right 21177 trees so far
+00:25.379  cycles           | WARNING CUEW initialization failed: Error opening the library
+02:35.500  render           | Saved: '/home/runner/work/render/render/two-earths/mountain_remake/renders/mountain_still.png'
