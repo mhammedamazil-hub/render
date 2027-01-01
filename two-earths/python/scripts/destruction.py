@@ -3,7 +3,23 @@ molten core. All motion is baked to keyframes (no live solver, no cache files)."
 import bpy, bmesh
 import numpy as np
 from config import *
-from mountain_landscapes import make_mesh
+
+
+def make_mesh(name, verts, faces_idx, loop_start, attrs):
+    me = bpy.data.meshes.new(name)
+    me.vertices.add(len(verts))
+    me.vertices.foreach_set("co", verts.astype(np.float32).ravel())
+    me.loops.add(len(faces_idx))
+    me.loops.foreach_set("vertex_index", faces_idx.astype(np.int32))
+    me.polygons.add(len(loop_start))
+    me.polygons.foreach_set("loop_start", loop_start.astype(np.int32))
+    me.polygons.foreach_set("use_smooth", np.ones(len(loop_start), bool))
+    me.update(calc_edges=True)
+    for nm, (kind, data) in attrs.items():
+        a = me.attributes.new(nm, kind, "POINT")
+        a.data.foreach_set({"FLOAT": "value", "FLOAT_COLOR": "color", "FLOAT_VECTOR": "vector"}[kind],
+                           data.astype(np.float32).ravel())
+    return me
 from atmosphere import ico, puff
 from planetary_materials import lin, lava
 from particles import boulder_mesh

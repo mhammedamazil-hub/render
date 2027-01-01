@@ -18,6 +18,7 @@ import build as D  # noqa: E402
 
 K = 0.001          # metres -> shot km
 CAM_Z = 1.6        # camera height in the shot (config.CAM0[2])
+GROUND_KM = 0.95   # the Drive floors: camera height minus 650 m
 TIP_DEPTH_KM = 3.7  # hanging tip distance from the camera: ledge (2.3 km) + reach (1.4 km)
 
 
@@ -32,7 +33,8 @@ def ledge_point():
     return np.array([x, d, z])
 
 
-def build(coll_a, coll_b, quality=0.8):
+def build(coll_a, coll_b, planet_b, g1, quality=0.8):
+    """planet_b: the upper planet's mover (its Z is the camera's gap). g1: gap at frame 1."""
     scene = bpy.context.scene
     before = set(bpy.data.objects)
     rng = np.random.default_rng(2027)
@@ -75,7 +77,10 @@ def build(coll_a, coll_b, quality=0.8):
     for o in new:
         for c in list(o.users_collection):
             c.objects.unlink(o)
-        target = coll_b if o is earth else (veg if o.name in {x.name for x in veg.objects} else coll_a)
+        if o is earth:
+            coll_b.objects.link(o)
+            continue
+        target = veg if o.name in {x.name for x in veg.objects} else coll_a
         target.objects.link(o)
         if o is not root:
             o.parent = root
@@ -90,8 +95,12 @@ def build(coll_a, coll_b, quality=0.8):
     i = int(np.argmax(np.where(np.abs(u - 718) < 12, v, -1e9)))
     # Bring the range closer: a uniform scale about the camera keeps every screen position identical,
     # so the picture is unchanged while the hanging tip comes within the performer's reach.
+    # The inverted range hangs from the upper planet's mover, so its metres map to km with K * tip_depth
+    # and its origin sits at the camera when the gap is g1 (frame 1 = the reference).
     tip_depth = TIP_DEPTH_KM / (V[i, 1] * K)
-    earth.scale = (tip_depth, tip_depth, tip_depth)
-    low = V[i] * K * tip_depth + np.array([0.0, 0.0, CAM_Z])
+    earth.parent = planet_b
+    earth.scale = (K * tip_depth,) * 3
+    earth.location = (0.0, 0.0, CAM_Z - g1)
+    tip_hang = CAM_Z - g1 + K * tip_depth * V[i, 2]   # tip height above the mover's gap
 
-    return dict(root=root, layers=layers, earth=earth, ledge=ledge_point(), tip=low, crest=crest)
+    return dict(root=root, layers=layers, earth=earth, ledge=ledge_point(), tip_hang=float(tip_hang), crest=crest)

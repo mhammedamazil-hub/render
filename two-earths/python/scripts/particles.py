@@ -2,8 +2,7 @@
 import bpy, bmesh
 import numpy as np
 from config import *
-from terrain_generation import fbm, vnoise, to_sphere, smooth
-from mountain_landscapes import height_A, colour_A, project_ref
+from noise import fbm, vnoise, smooth
 from planetary_materials import simple, lin
 from atmosphere import ico, puff
 
@@ -34,32 +33,6 @@ def conifer(name, mat, seed):
     me.from_pydata(verts, [], faces)
     me.materials.append(mat)
     return me
-
-def surface(x, y):
-    h = height_A(x, y)
-    return to_sphere(x, y, h), h
-
-def trees(coll):
-    mats = [simple("spruce_dark", (26, 50, 28), variation=0.9), simple("spruce_light", (52, 78, 34), variation=0.8)]
-    import detail
-    meshes = [detail.conifer_hi(f"spruce_{i}", mats[i % 3 == 2], i) for i in range(5)]
-    # candidates: uniform in screen columns, denser near the camera
-    n = 220000
-    d = np.exp(rng.uniform(np.log(0.9), np.log(7.5), n))
-    x = rng.uniform(-0.75, 0.78, n) * d
-    h = height_A(x, d)
-    gx = (height_A(x + 0.03, d) - h) / 0.03
-    gy = (height_A(x, d + 0.03) - h) / 0.03
-    forest = fbm(x * 1.6, d * 1.6, 5, 106) + 0.2 * (fbm(x * 30, d * 30, 3, 103) - 0.5)
-    clump = vnoise(x * 11, d * 11, 400)
-    keep = (((forest > 0.515) & (d > 2.6)) | ((forest > 0.55) & (d <= 2.6)) | (((clump > 0.62) & (d < 3.6)))) & (h < 1.75) & (np.hypot(gx, gy) < 1.5)
-    keep &= np.hypot(x - LEDGE_X, d - LEDGE_D) > 0.16
-    keep &= rng.random(n) < np.where(d < 3.6, 0.95 * smooth(clump, 0.42, 0.66), 0.8)
-    idx = np.nonzero(keep)[0][rng.permutation(keep.sum())][:22000]
-    pos = to_sphere(x[idx], d[idx], h[idx] - 0.003)
-    for j, (p, s) in enumerate(zip(pos, rng.uniform(0.028, 0.055, len(idx)) * np.where(d[idx] < 3.2, 1.35, 1.0))):
-        obj(coll, f"tree_{j}", meshes[j % 5], p, (s, s, s * rng.uniform(0.9, 1.35)), (0, 0, rng.uniform(0, 6.3)))
-    print("trees", len(idx))
 
 def boulder_mesh(name, mat, seed):
     me = ico(name, 3)
@@ -92,43 +65,13 @@ def ledge_detail(coll, centre):
         r = np.sqrt(rng.uniform(rmin ** 2, rmax ** 2, n))
         a = rng.uniform(0, 2 * np.pi, n)
         x, y = LEDGE_X + r * np.sin(a), LEDGE_D + r * np.cos(a)
-        h = height_A(x, y)
-        h0 = height_A(np.array([LEDGE_X]), np.array([LEDGE_D]))[0]
-        w = smooth(r, 0.002, 0.045)
-        return to_sphere(x, y, h * w + h0 * (1 - w))
+        return np.stack([x, y, np.full(n, float(centre[2]))], -1)
     for j, p in enumerate(place(3200, 0.0006, 0.022)):
         s = rng.uniform(0.00006, 0.00019)
         obj(coll, f"tuft_{j}", tuft, p, (s, s, s * 0.9), (0, 0, rng.uniform(0, 6.3)))
     for j, p in enumerate(place(700, 0.0016, 0.05)):
         s = rng.uniform(0.00005, 0.00022) * (3.5 if j % 45 == 0 else 1)
         obj(coll, f"stone_{j}", rocks[j % 5], p, (s * 1.4, s, s * 0.65), tuple(rng.uniform(-0.4, 3, 3)))
-
-def ribbon(coll, name, pixels, width, mat, lift):
-    pts = np.array([project_ref(px, py) for px, py in pixels])
-    t = np.linspace(0, 1, len(pts))
-    tt = np.linspace(0, 1, 500)
-    x, y = np.interp(tt, t, pts[:, 0]), np.interp(tt, t, pts[:, 1])
-    x = x + (fbm(tt * 25, tt * 7, 3, 500) - 0.5) * 0.025
-    dx, dy = np.gradient(x), np.gradient(y)
-    L = np.hypot(dx, dy) + 1e-9
-    verts = []
-    for side in (-1, 1):
-        xx, yy = x - side * dy / L * width / 2, y + side * dx / L * width / 2
-        verts.append(to_sphere(xx, yy, height_A(xx, yy) + lift))
-    v = np.concatenate(verts)
-    n = len(tt)
-    faces = [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)]
-    me = bpy.data.meshes.new(name)
-    me.from_pydata(v.tolist(), [], faces)
-    me.materials.append(mat)
-    return obj(coll, name, me, (0, 0, 0))
-
-def valley_details(coll):
-    road = simple("road", (196, 184, 160), variation=0.25)
-    water = simple("stream", (196, 214, 226), rough=0.25, variation=0.5)
-    ribbon(coll, "road", [(445,752),(485,733),(530,716),(575,705),(615,694),(655,682),(672,668),(668,652),(690,640),(705,634)], 0.009, road, 0.006)
-    ribbon(coll, "road_r", [(935,702),(975,690),(1015,681),(1035,670),(1066,662)], 0.007, road, 0.006)
-    ribbon(coll, "stream", [(935,752),(920,728),(925,708),(955,695),(1000,686),(1060,662),(1095,645),(1120,622)], 0.006, water, 0.004)
 
 def debris_and_dust(coll, puff_mat):
     """Baked (keyframed) rock fall torn from the incoming surface and dust between the worlds."""

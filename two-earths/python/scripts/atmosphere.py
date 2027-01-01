@@ -3,7 +3,13 @@ import bpy, bmesh
 import numpy as np
 from config import *
 from planetary_materials import new_mat, lin, HAZE
-from reference_reconstruction import px_to_world
+
+
+def px_to_world(px, py, d):
+    """Reference pixel at depth d (km) -> shot world point. Same frame as the Drive layout."""
+    x = (px - 672.0) / 960.0 * d
+    z = CAM0[2] + (510.0 - py) / 960.0 * d
+    return (x, d, z)
 
 rng = np.random.default_rng(7)
 

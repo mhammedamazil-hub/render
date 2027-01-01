@@ -2,8 +2,9 @@
 
   blender -b --factory-startup --python main.py            # writes two_earths_cinematic.blend
 
-Prerequisites (already generated and included): scripts/segmentation.py -> scripts/tracking.py
--> scripts/rotoscoping.py. No frames are rendered here.
+Surfaces come from the Drive terrain code (scripts/drive_terrain via scripts/drive_surface.py).
+Prerequisites: python scripts/drive_terrain/fetch_assets.py, scripts/card_sequence.py (human card).
+Set QUALITY (mesh density, default 0.8) to lower it for local smoke tests.
 """
 import os, sys, time
 import bpy
@@ -14,13 +15,18 @@ sys.path.insert(0, os.path.join(HERE, "scripts"))
 
 from config import *
 import planetary_materials as pm
-import mountain_landscapes as ml
+import drive_surface as ds
+import globes
 import atmosphere, particles, compositing, lighting, camera_animation, destruction, realism
+
+QUALITY = float(os.environ.get("QUALITY", "0.8"))
+
 
 def collection(name, scene):
     c = bpy.data.collections.new(name)
     scene.collection.children.link(c)
     return c
+
 
 def main():
     t0 = time.time()
@@ -38,22 +44,29 @@ def main():
 
     mat_a = pm.planet_surface("earth_A_surface", 0)
     mat_b = pm.planet_surface("earth_B_surface", 1, haze_len=75.0)
-    print("terrain A ...")
-    a = ml.build_planet("EARTH_A", upper=False)
-    a.data.materials.append(mat_a)
+
+    # ---- the upper planet's mover: the camera's gap moves it; the hanging range and its globe ride on it
+    planet_b = bpy.data.objects.new("EARTH_B_mover", None)
+    coll_b.objects.link(planet_b)
+
+    # ---- camera rig from the performer's ledge (Drive layout)
+    ledge = ds.ledge_point()
+    ground_z = float(ledge[2])
+    rig = camera_animation.Rig(ground_z, compositing.ledge_y())
+    g1 = rig.state(1)["gap"]
+
+    # ---- both surfaces from the Drive terrain code
+    print("surfaces ...", flush=True)
+    surf = ds.build(coll_a, coll_b, planet_b, g1, quality=QUALITY)
+    rig.tip_hang = surf["tip_hang"]
+
+    # ---- globes for the space views (the valley surface sits on the lower one's floor)
+    a = globes.build("EARTH_A", (0.0, 0.0, R + ds.GROUND_KM), colour=(0.16, 0.26, 0.12))
     coll_a.objects.link(a)
-    print("terrain B ...")
-    b = ml.build_planet("EARTH_B", upper=True)
-    b.data.materials.append(mat_b)
+    b = globes.build("EARTH_B", (0.0, 0.0, R), parent=planet_b, upper=True, colour=(0.45, 0.5, 0.58))
     coll_b.objects.link(b)
-    massif = ml.build_incoming_peak()
-    massif.data.materials.append(mat_b)
-    massif.parent = b
-    massif.visible_diffuse = False
-    coll_b.objects.link(massif)
-    ledge, centre = ml.build_ledge()
-    ledge.data.materials.append(mat_a)
-    det.objects.link(ledge)
+    a.data.materials.append(mat_a)
+    b.data.materials.append(mat_b)
     for o in (a, b):
         o.visible_diffuse = False
 
@@ -61,18 +74,13 @@ def main():
     puff_mat = atmosphere.puff_material()
     clouds = atmosphere.clouds(sky, puff_mat)
     shells = atmosphere.shells((coll_a, coll_b), (a, b))
-    print("vegetation and details ...")
-    particles.trees(veg)
-    particles.ledge_detail(det, centre)
-    particles.valley_details(det)
+    print("vegetation and details ...", flush=True)
+    particles.ledge_detail(det, ledge)
     particles.debris_and_dust(fx, puff_mat)
-    bpy.data.objects["stream"].data.materials[0] = realism.water_material()
-    ground_z = float(centre[2])
     card, (hold_in, hold_out) = compositing.human_card(live, ground_z)
-    rig = camera_animation.Rig(ground_z, compositing.ledge_y())
     lighting.build(sc, coll_a, coll_b)
     realism.aerosol((coll_a, coll_b))
-    camera_animation.build(sc, rig, b, pm.globals_group())
+    camera_animation.build(sc, rig, planet_b, pm.globals_group())
 
     # ---- visibility windows
     for o in clouds:
@@ -82,9 +90,9 @@ def main():
     destruction.show_between(card, SHOT["human"], end)
     destruction.show_between(hold_out, end, 800)
     destruction.show_between(live.objects["contact_shadow"], 490, 800)
-    print("destruction ...")
-    intact_a = [a, ledge] + [s for s in shells if s.name.startswith("A_")]
-    intact_b = [b, massif] + [s for s in shells if s.name.startswith("B_")]
+    print("destruction ...", flush=True)
+    intact_a = [a] + [s for s in shells if s.name.startswith("A_")]
+    intact_b = [b] + [s for s in shells if s.name.startswith("B_")]
     destruction.build(coll_a, coll_b, mat_a, mat_b, intact_a, intact_b, puff_mat, impact)
     realism.spark_emitter(impact, SHOT["impact"])
     realism.dust_motes(fx, (LEDGE_X, compositing.ledge_y() - HCAM_DIST, ground_z + 0.0009))
@@ -97,7 +105,8 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=path, compress=True)
     bpy.ops.file.make_paths_relative()
     bpy.ops.wm.save_mainfile(compress=True)
-    print("saved", path, f"{time.time() - t0:.0f}s")
+    print("saved", path, f"{time.time() - t0:.0f}s", flush=True)
+
 
 def setup_render(sc):
     sc.render.engine = "CYCLES"
@@ -122,6 +131,7 @@ def setup_render(sc):
     sc.render.motion_blur_shutter = 0.4
     sc.render.image_settings.file_format = "PNG"
     sc.render.filepath = "//renders/frames/f_"
+
 
 if __name__ == "__main__":
     main()

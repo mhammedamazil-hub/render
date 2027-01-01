@@ -6,7 +6,7 @@ rock_hi: a boulder with fractal displacement and a flattened, fractured silhouet
 """
 import bpy
 import numpy as np
-from terrain_generation import fbm, vnoise
+from noise import fbm, vnoise
 
 def _tube(verts, faces, centre, axis_pts, radii, sides, rng):
     base = len(verts)

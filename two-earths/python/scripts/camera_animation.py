@@ -5,8 +5,7 @@ import bpy, json, os
 import numpy as np
 from mathutils import Matrix, Vector, Quaternion, Euler
 from config import *
-from terrain_generation import smooth
-from mountain_landscapes import hang_B
+from noise import smooth
 
 FAR = 84000.0
 G_REF, G_SPACE = 9.0, 6000.0
@@ -42,7 +41,7 @@ def bez(p, t):
 
 class Rig:
     def __init__(self, ledge_z, ledge_y):
-        self.tip_hang = float(hang_B(np.array([LEDGE_X]), np.array([LEDGE_D - HCAM_DIST + TIP_DIST]), False)[0])
+        self.tip_hang = 0.0   # set by main from the Drive surface once the upper range is placed
         meta = json.load(open(os.path.join(GEN, "human_card.json")))
         tops = np.array([f["top"] for f in meta["frames"]], float)
         tops = np.clip(tops, 20, np.percentile(tops, 90))      # ignore matte dropouts

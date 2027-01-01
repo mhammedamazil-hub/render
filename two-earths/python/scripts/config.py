@@ -18,8 +18,8 @@ SHOT = dict(space=1, arrive=288, hold=384, push=456, human=577, pull=721, space_
             reveal=961, impact=1056)
 
 # ledge where the performer stands: crest of the right-hand mountain (reference pixel 1045,434 at 5.5 km)
-LEDGE_D = 5.5
-LEDGE_X = (1045 - REF_W / 2) / REF_F * LEDGE_D
+LEDGE_D = 2.3                    # Drive layout: right_big crest, 2.3 km
+LEDGE_X = 0.8936
 CARD_H = 0.00235                 # 2.35 m tall footage frame -> normal-sized person
 CARD_W = CARD_H * 720 / 1280
 CARD_CONTACT = 1117              # row of feet/knees in the 1280-row card
