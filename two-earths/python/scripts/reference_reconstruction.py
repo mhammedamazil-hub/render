@@ -48,7 +48,8 @@ import json as _json, os as _os
 import numpy as _np
 _SKY = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))),
                      "assets/reference/skyline.json")
-if _os.path.exists(_SKY):
+USE_TARGET_SKYLINE = False   # off: depth ladder does not transfer to the new target still (spiky ridges)
+if USE_TARGET_SKYLINE and _os.path.exists(_SKY):
     _d = _json.load(open(_SKY))
     _W = _d["width"]
     _ux = _np.array([p[0] for p in _d["upper_edge"]], float)
