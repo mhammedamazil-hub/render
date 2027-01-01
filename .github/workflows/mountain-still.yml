@@ -50,7 +50,7 @@ jobs:
           mkdir -p renders
           free -m | tee -a renders/build.log
           set -o pipefail
-          python build.py --still renders/mountain_still.png --width "${{ github.event.inputs.width }}" --samples "${{ github.event.inputs.samples }}" --quality 0.8 2>&1 | tee -a renders/build.log
+          python build.py --still renders/mountain_still.png --width "${{ github.event.inputs.width || '1344' }}" --samples "${{ github.event.inputs.samples || '64' }}" --quality 0.8 2>&1 | tee -a renders/build.log
 
       - uses: actions/upload-artifact@v4
         if: always()
