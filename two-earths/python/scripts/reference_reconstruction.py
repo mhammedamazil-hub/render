@@ -40,3 +40,13 @@ def ridge_field(x, y, spec, ceiling=None):
     w = np.where(y < d, wf, wb)
     t = np.clip(1 - np.abs(y - d) / w, 0, 1)
     return np.maximum(v, 0) * t ** 1.15 * np.clip(1 - ends, 0, 1), t * (ends == 0)
+
+# Target-still skylines measured from assets/reference/target_frame.png (scripts/extract_skyline.py).
+# When present they replace the hand-traced ridges above; the pixel space is identical (1344x756).
+import json as _json, os as _os
+_SPEC = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))),
+                      "assets/reference/skyline_specs.json")
+if _os.path.exists(_SPEC):
+    _d = _json.load(open(_SPEC))
+    LOWER = [(s["name"], s["depth"], s["front"], s["back"], [tuple(p) for p in s["pts"]]) for s in _d["lower"]]
+    UPPER = [(s["name"], s["depth"], s["front"], s["back"], [tuple(p) for p in s["pts"]]) for s in _d["upper"]]
