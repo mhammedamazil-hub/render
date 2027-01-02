@@ -22,6 +22,16 @@ import atmosphere, particles, compositing, lighting, camera_animation, destructi
 QUALITY = float(os.environ.get("QUALITY", "0.8"))
 
 
+VALLEY = (300, 1000)   # frames when the camera is down in the valley
+
+
+def hide_between(o, a, b):
+    for f, hidden in [(1, False), (a, True), (b, False)]:
+        o.hide_render = o.hide_viewport = hidden
+        o.keyframe_insert("hide_render", frame=f)
+        o.keyframe_insert("hide_viewport", frame=f)
+
+
 def collection(name, scene):
     c = bpy.data.collections.new(name)
     scene.collection.children.link(c)
@@ -53,12 +63,10 @@ def main():
     ledge = ds.ledge_point()
     ground_z = float(ledge[2])
     rig = camera_animation.Rig(ground_z, compositing.ledge_y())
-    g1 = rig.state(1)["gap"]
 
     # ---- both surfaces from the Drive terrain code
     print("surfaces ...", flush=True)
-    surf = ds.build(coll_a, coll_b, planet_b, g1, quality=QUALITY)
-    rig.tip_hang = surf["tip_hang"]
+    surf = ds.build(coll_a, coll_b, quality=QUALITY)
 
     # ---- globes for the space views (the valley surface sits on the lower one's floor)
     a = globes.build("EARTH_A", (0.0, 0.0, R + ds.GROUND_KM), colour=(0.16, 0.26, 0.12))
@@ -69,6 +77,9 @@ def main():
     b.data.materials.append(mat_b)
     for o in (a, b):
         o.visible_diffuse = False
+    # the globes are only for the space views; in the valley they would fill the sky
+    for o in (a, b):
+        hide_between(o, VALLEY[0], VALLEY[1])
 
     atmosphere.world()
     puff_mat = atmosphere.puff_material()

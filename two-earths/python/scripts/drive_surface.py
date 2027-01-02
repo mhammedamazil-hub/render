@@ -33,8 +33,8 @@ def ledge_point():
     return np.array([x, d, z])
 
 
-def build(coll_a, coll_b, planet_b, g1, quality=0.8):
-    """planet_b: the upper planet's mover (its Z is the camera's gap). g1: gap at frame 1."""
+def build(coll_a, coll_b, quality=0.8):
+    """Both Drive surfaces in shot coordinates. The inverted range stays at its reference pose in the valley."""
     scene = bpy.context.scene
     before = set(bpy.data.objects)
     rng = np.random.default_rng(2027)
@@ -79,6 +79,7 @@ def build(coll_a, coll_b, planet_b, g1, quality=0.8):
             c.objects.unlink(o)
         if o is earth:
             coll_b.objects.link(o)
+            o.parent = root
             continue
         target = veg if o.name in {x.name for x in veg.objects} else coll_a
         target.objects.link(o)
@@ -95,12 +96,11 @@ def build(coll_a, coll_b, planet_b, g1, quality=0.8):
     i = int(np.argmax(np.where(np.abs(u - 718) < 12, v, -1e9)))
     # Bring the range closer: a uniform scale about the camera keeps every screen position identical,
     # so the picture is unchanged while the hanging tip comes within the performer's reach.
-    # The inverted range hangs from the upper planet's mover, so its metres map to km with K * tip_depth
-    # and its origin sits at the camera when the gap is g1 (frame 1 = the reference).
+    # The inverted range keeps its reference pose throughout the valley: a uniform scale about the camera
+    # keeps every screen position identical while bringing the tip within reach (TIP_DEPTH_KM).
     tip_depth = TIP_DEPTH_KM / (V[i, 1] * K)
-    earth.parent = planet_b
-    earth.scale = (K * tip_depth,) * 3
-    earth.location = (0.0, 0.0, CAM_Z - g1)
-    tip_hang = CAM_Z - g1 + K * tip_depth * V[i, 2]   # tip height above the mover's gap
+    earth.scale = (tip_depth,) * 3
+    earth.location = (0.0, 0.0, 0.0)
+    tip = V[i] * K * tip_depth + np.array([0.0, 0.0, CAM_Z])
 
-    return dict(root=root, layers=layers, earth=earth, ledge=ledge_point(), tip_hang=float(tip_hang), crest=crest)
+    return dict(root=root, layers=layers, earth=earth, ledge=ledge_point(), tip=tip, crest=crest)
