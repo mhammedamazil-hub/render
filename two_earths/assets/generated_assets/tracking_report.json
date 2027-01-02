@@ -1,0 +1,9 @@
+{
+  "max_drift_px": 0.3192329406738281,
+  "median_step_px": 0.0070484468067458055,
+  "resolution": [
+    360,
+    640
+  ],
+  "verdict": "static camera: lock CG camera"
+}

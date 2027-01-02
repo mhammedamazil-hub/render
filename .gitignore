@@ -1,0 +1,9 @@
+google_drive/
+extracted/
+__pycache__/
+two_earths/__pycache__/
+two_earths/scripts/__pycache__/
+two_earths/earth_incursion_sheepit.zip
+two_earths/assets/generated_assets/matte/
+two_earths/renders/frames/
+*.blend1
